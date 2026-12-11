@@ -1,0 +1,1999 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Naruto - Site de Fã</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    :root {
+      --papel: #fffdf5;
+      --tinta: #3b2a1a;
+      --margem: clamp(14px, 3.5vw, 45px);
+      --moldura: clamp(20px, 3.2vw, 30px);
+      --telhado: clamp(52px, 10vh, 88px);
+      --topo-espaco: calc(var(--telhado) - 2px);
+      --cb: clamp(40px, 5vw, 58px);   /* tamanho das cantoneiras */
+      --ct: calc(var(--cb) * 0.3);    /* espessura das cantoneiras */
+
+      /* Telhas de madeira */
+      --telhas: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='40'%3E%3Cg fill='%23000' fill-opacity='.10' stroke='%232b1a0c' stroke-opacity='.65' stroke-width='1.6'%3E%3Crect x='1' y='-10' width='30' height='28' rx='9'/%3E%3Crect x='33' y='-10' width='30' height='28' rx='9'/%3E%3Crect x='-15' y='10' width='30' height='28' rx='9'/%3E%3Crect x='17' y='10' width='30' height='28' rx='9'/%3E%3Crect x='49' y='10' width='30' height='28' rx='9'/%3E%3C/g%3E%3C/svg%3E");
+      --haste: clamp(70px, 14vh, 140px);
+      --lamp-x: clamp(40px, 7vw, 90px);   /* posição do lampião, a partir da esquerda */
+
+      /* Textura de madeira: veios escuros e claros (horizontal para as barras de cima/baixo, vertical para as laterais e hastes) */
+      --grao-h-escuro: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='120'%3E%3Cfilter id='a' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.008 .22' numOctaves='4' seed='5' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .20 0 0 0 0 .11 0 0 0 0 .04 0 0 0 2.4 -.95'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23a)'/%3E%3C/svg%3E");
+      --grao-h-claro: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='120'%3E%3Cfilter id='b' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.01 .3' numOctaves='3' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .95 0 0 0 0 .72 0 0 0 0 .42 0 0 0 1.8 -.82'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23b)'/%3E%3C/svg%3E");
+      --grao-v-escuro: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='400'%3E%3Cfilter id='c' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.22 .008' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .20 0 0 0 0 .11 0 0 0 0 .04 0 0 0 2.4 -.95'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23c)'/%3E%3C/svg%3E");
+      --grao-v-claro: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='400'%3E%3Cfilter id='d' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.3 .01' numOctaves='3' seed='13' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .95 0 0 0 0 .72 0 0 0 0 .42 0 0 0 1.8 -.82'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23d)'/%3E%3C/svg%3E");
+      --madeira-h: var(--grao-h-claro), var(--grao-h-escuro);
+      --madeira-v: var(--grao-v-claro), var(--grao-v-escuro);
+    }
+
+    /* O céu fica atrás do quadro */
+    body {
+      margin: 0;
+      padding: var(--topo-espaco) var(--margem) 0;
+      overflow-x: hidden;
+      min-height: 100vh;
+      background: #0b1026;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: var(--tinta);
+    }
+
+    /* ===== Céu que muda com a hora ===== */
+    .ceu {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      background: linear-gradient(to bottom, var(--topo, #0b1026), var(--base, #1a2550));
+    }
+
+    .estrelas { position: absolute; inset: 0; opacity: 0; }
+    .estrelas i {
+      position: absolute;
+      background: #fff;
+      border-radius: 50%;
+      animation: brilho 3s infinite ease-in-out;
+    }
+    @keyframes brilho { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+
+    /* Sol e lua */
+    .corpo {
+      position: absolute;
+      width: 70px;
+      height: 70px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+    }
+    .corpo.sol {
+      background: radial-gradient(circle, #fffbe0 0%, var(--cor-sol, #fff3b0) 55%, var(--cor-sol, #fff3b0) 100%);
+      box-shadow: 0 0 50px 22px var(--cor-sol, #fff3b0), 0 0 120px 60px rgba(255, 220, 120, 0.35);
+    }
+    .corpo.lua {
+      width: 56px;
+      height: 56px;
+      background: radial-gradient(circle at 35% 35%, #ffffff, #dfe6ee 60%, #b8c2d0);
+      box-shadow: 0 0 30px 10px rgba(220, 230, 255, 0.35);
+    }
+
+    /* Nuvens */
+    .nuvem {
+      position: absolute;
+      left: 0;
+      background: rgba(255, 255, 255, 0.92);
+      border-radius: 999px;
+      filter: blur(4px);
+      opacity: var(--nuvem-op, 0.9);
+      animation: passar linear infinite;
+    }
+    .nuvem::before,
+    .nuvem::after {
+      content: "";
+      position: absolute;
+      background: inherit;
+      border-radius: 50%;
+    }
+    .nuvem::before { width: 50%; height: 140%; left: 15%; top: -60%; }
+    .nuvem::after { width: 40%; height: 120%; left: 50%; top: -40%; }
+    .n1 { top: 10%; width: 200px; height: 44px; animation-duration: 130s; animation-delay: -20s; }
+    .n2 { top: 28%; width: 150px; height: 34px; animation-duration: 180s; animation-delay: -90s; }
+    .n3 { top: 60%; width: 240px; height: 50px; animation-duration: 150s; animation-delay: -60s; }
+    .n4 { top: 82%; width: 170px; height: 38px; animation-duration: 200s; animation-delay: -140s; }
+    @keyframes passar {
+      from { transform: translateX(-320px); }
+      to { transform: translateX(calc(100vw + 320px)); }
+    }
+
+    /* ===== Suporte: o quadro apoiado em duas hastes de madeira ===== */
+    .suporte {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Hastes (pés) de madeira rústica, por trás do quadro */
+    .haste {
+      position: absolute;
+      z-index: 0;
+      top: calc(100% - 30px);
+      height: calc(var(--haste) + 30px);
+      width: clamp(34px, 5.5vw, 52px);
+      background:
+        linear-gradient(to bottom, rgba(0, 0, 0, 0.6), transparent 70px),
+        linear-gradient(90deg, rgba(0, 0, 0, 0.5), rgba(255, 220, 160, 0.14) 28%, transparent 55%, rgba(0, 0, 0, 0.45)),
+        radial-gradient(ellipse 9px 26px at 55% 62%, #2b1a0c 0 25%, rgba(43, 26, 12, 0.5) 55%, transparent 100%),
+        var(--madeira-v),
+        #76491f;
+      box-shadow: 5px 0 14px rgba(0, 0, 0, 0.35);
+      filter: brightness(var(--brilho, 1));
+    }
+    .haste.esq { left: 12%; }
+    .haste.dir { right: 12%; }
+
+    /* ===== Moldura de madeira rústica (4 barras com cantos em 45°) ===== */
+    .quadro {
+      position: relative;
+      z-index: 1;
+      min-height: calc(100vh - var(--topo-espaco) - var(--haste));
+      filter: brightness(var(--brilho, 1));
+      padding: var(--moldura);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
+    }
+
+    .barra { position: absolute; z-index: 0; }
+
+    .barra.topo {
+      top: 0; left: 0; right: 0;
+      height: var(--moldura);
+      clip-path: polygon(0 0, 100% 0, calc(100% - var(--moldura)) 100%, var(--moldura) 100%);
+      background:
+        radial-gradient(ellipse 24px 7px at 31% 55%, #2b1a0c 0 22%, rgba(43, 26, 12, 0.55) 55%, transparent 100%),
+        radial-gradient(ellipse 16px 6px at 73% 42%, #2b1a0c 0 22%, rgba(43, 26, 12, 0.55) 55%, transparent 100%),
+        linear-gradient(to bottom, transparent 62%, rgba(0, 0, 0, 0.35) 62.4%, transparent 63.6%),
+        linear-gradient(to bottom, rgba(255, 225, 170, 0.28), transparent 35%, transparent 65%, rgba(0, 0, 0, 0.4)),
+        var(--madeira-h),
+        #86572b;
+    }
+
+    .barra.base {
+      bottom: 0; left: 0; right: 0;
+      height: var(--moldura);
+      clip-path: polygon(var(--moldura) 0, calc(100% - var(--moldura)) 0, 100% 100%, 0 100%);
+      background:
+        radial-gradient(ellipse 22px 7px at 62% 50%, #2b1a0c 0 22%, rgba(43, 26, 12, 0.55) 55%, transparent 100%),
+        radial-gradient(ellipse 14px 6px at 18% 58%, #2b1a0c 0 22%, rgba(43, 26, 12, 0.55) 55%, transparent 100%),
+        linear-gradient(to bottom, transparent 38%, rgba(0, 0, 0, 0.35) 38.4%, transparent 39.6%),
+        linear-gradient(to bottom, rgba(0, 0, 0, 0.4), transparent 35%, transparent 65%, rgba(0, 0, 0, 0.3)),
+        var(--madeira-h),
+        #774a25;
+    }
+
+    .barra.esq {
+      top: 0; bottom: 0; left: 0;
+      width: var(--moldura);
+      clip-path: polygon(0 0, 100% var(--moldura), 100% calc(100% - var(--moldura)), 0 100%);
+      background:
+        radial-gradient(ellipse 7px 22px at 50% 24%, #2b1a0c 0 22%, rgba(43, 26, 12, 0.55) 55%, transparent 100%),
+        radial-gradient(ellipse 6px 16px at 45% 78%, #2b1a0c 0 22%, rgba(43, 26, 12, 0.55) 55%, transparent 100%),
+        linear-gradient(90deg, transparent 60%, rgba(0, 0, 0, 0.35) 60.4%, transparent 61.8%),
+        linear-gradient(90deg, rgba(255, 225, 170, 0.28), transparent 35%, transparent 65%, rgba(0, 0, 0, 0.4)),
+        var(--madeira-v),
+        #7e5029;
+    }
+
+    .barra.dir {
+      top: 0; bottom: 0; right: 0;
+      width: var(--moldura);
+      clip-path: polygon(0 var(--moldura), 100% 0, 100% 100%, 0 calc(100% - var(--moldura)));
+      background:
+        radial-gradient(ellipse 7px 20px at 52% 66%, #2b1a0c 0 22%, rgba(43, 26, 12, 0.55) 55%, transparent 100%),
+        radial-gradient(ellipse 6px 15px at 48% 18%, #2b1a0c 0 22%, rgba(43, 26, 12, 0.55) 55%, transparent 100%),
+        linear-gradient(90deg, transparent 36%, rgba(0, 0, 0, 0.35) 36.4%, transparent 37.8%),
+        linear-gradient(90deg, rgba(0, 0, 0, 0.4), transparent 35%, transparent 65%, rgba(0, 0, 0, 0.3)),
+        var(--madeira-v),
+        #744824;
+    }
+
+    /* Os dois pregos de ferro no topo da moldura */
+    .quadro::before,
+    .quadro::after {
+      content: "";
+      position: absolute;
+      z-index: 3;
+      top: calc((10px + var(--moldura)) / 2 - 4.5px);
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #a8a29e, #44403c 70%);
+      box-shadow: 1px 2px 3px rgba(0, 0, 0, 0.6);
+    }
+    .quadro::before { left: 14%; }
+    .quadro::after { right: 14%; }
+
+    /* ===== Cantoneiras de ferro nos quatro cantos ===== */
+    .canto {
+      position: absolute;
+      z-index: 4;
+      width: var(--cb);
+      height: var(--cb);
+      pointer-events: none;
+      clip-path: polygon(0 0, 100% 0, 100% var(--ct), var(--ct) var(--ct), var(--ct) 100%, 0 100%);
+      background:
+        radial-gradient(circle 3px at calc(var(--ct) / 2) calc(var(--ct) / 2), #b6bcc4 0 1px, #20242a 1.6px 2.6px, transparent 3px),
+        radial-gradient(circle 3px at calc(var(--cb) * 0.72) calc(var(--ct) / 2), #b6bcc4 0 1px, #20242a 1.6px 2.6px, transparent 3px),
+        radial-gradient(circle 3px at calc(var(--ct) / 2) calc(var(--cb) * 0.72), #b6bcc4 0 1px, #20242a 1.6px 2.6px, transparent 3px),
+        linear-gradient(135deg, #6b7079, #2b2e34 55%, #4a4e56);
+    }
+    .canto.tl { top: 10px; left: -3px; }
+    .canto.tr { top: 10px; right: -3px; transform: scaleX(-1); }
+    .canto.bl { bottom: -3px; left: -3px; transform: scaleY(-1); }
+    .canto.br { bottom: -3px; right: -3px; transform: scale(-1, -1); }
+
+    /* ===== Telhadinho de madeira ===== */
+    .telhado {
+      position: absolute;
+      z-index: 5;
+      left: calc(var(--margem) * -0.7);
+      right: calc(var(--margem) * -0.7);
+      bottom: calc(100% - 10px);
+      height: var(--telhado);
+      pointer-events: none;
+      filter: drop-shadow(0 8px 6px rgba(0, 0, 0, 0.55)) brightness(var(--brilho, 1));
+    }
+    .telhado i {
+      position: absolute;
+      inset: 0;
+      clip-path: polygon(3.5% 0, 96.5% 0, 100% 100%, 0 100%);
+      background:
+        linear-gradient(to top, #3a2412 0 9px, #5a3a1d 9px 11px, transparent 11px),
+        linear-gradient(to bottom, #2e1c0d 0 6px, transparent 6px),
+        linear-gradient(to bottom, rgba(255, 225, 170, 0.18), transparent 40%, rgba(0, 0, 0, 0.25)),
+        var(--telhas),
+        var(--madeira-h),
+        #6b4423;
+    }
+
+    /* ===== Lampião = botão de voltar =====
+       Acesa: dá para voltar (clicável). Apagada: não há para onde voltar (desativada). */
+    .lamparina {
+      position: absolute;
+      z-index: 6;
+      top: 4px;
+      left: var(--lamp-x);
+      width: 44px;
+      height: 100px;
+      padding: 0;
+      border: none;
+      background: none;
+      font: inherit;
+      cursor: default;
+      transform-origin: 50% 0;           /* balança presa pelo gancho */
+      -webkit-tap-highlight-color: transparent;
+    }
+    .lamparina.acesa {
+      --lamp: 1;
+      cursor: pointer;
+      animation: oscilar 5s ease-in-out infinite;
+    }
+    .lamparina.acesa:hover,
+    .lamparina.acesa:focus-visible {
+      animation: balancar-lamp 0.9s ease;
+      outline: none;
+    }
+    .lamparina:focus-visible .lampiao { outline: 2px solid #fdba74; outline-offset: 4px; border-radius: 8px; }
+    @keyframes oscilar {
+      0%, 100% { transform: rotate(-1.2deg); }
+      50% { transform: rotate(1.2deg); }
+    }
+    @keyframes balancar-lamp {
+      0% { transform: rotate(0deg); }
+      25% { transform: rotate(8deg); }
+      50% { transform: rotate(-6deg); }
+      75% { transform: rotate(3deg); }
+      100% { transform: rotate(0deg); }
+    }
+
+    /* O desenho do lampião (SVG) */
+    .lamparina .lampiao {
+      display: block;
+      width: 44px;
+      height: 100px;
+      overflow: visible;
+      filter: drop-shadow(2px 4px 3px rgba(0, 0, 0, 0.5));
+    }
+    .lamparina .luz-vidro { opacity: var(--lamp, 0); transition: opacity 0.5s; }
+
+    /* Chama: cresce ao acender (com um pequeno "pulo") e fica tremulando */
+    .lamparina .chama {
+      transform-box: fill-box;
+      transform-origin: 50% 100%;
+      transform: scale(var(--lamp, 0));
+      transition: transform 0.55s cubic-bezier(0.3, 1.7, 0.5, 1);
+    }
+    .lamparina.acesa .chama-fx {
+      transform-box: fill-box;
+      transform-origin: 50% 100%;
+      animation: tremeluzir 0.7s ease-in-out infinite;
+    }
+    @keyframes tremeluzir {
+      0%, 100% { transform: scale(1, 1) skewX(0deg); }
+      25% { transform: scale(0.94, 1.07) skewX(2.5deg); }
+      50% { transform: scale(1.05, 0.95) skewX(-2deg); }
+      75% { transform: scale(0.97, 1.04) skewX(1.5deg); }
+    }
+
+    /* Brilho quente em volta do lampião (mais forte à noite) */
+    .lamparina .halo {
+      position: absolute;
+      left: 50%;
+      top: 68px;
+      width: 460px;
+      height: 460px;
+      margin: -230px 0 0 -230px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 200, 110, 0.85) 0, rgba(255, 150, 60, 0.38) 22%, rgba(255, 120, 40, 0.12) 45%, transparent 68%);
+      mix-blend-mode: screen;
+      opacity: calc(var(--lamp, 0) * (0.4 + 0.5 * var(--noite, 0)));
+      transition: opacity 0.5s;
+      pointer-events: none;
+    }
+    /* Ao acender: um clarão que se acomoda e depois fica tremulando */
+    .lamparina.acesa .halo {
+      animation: clarao 0.8s ease-out, tremer 3.2s ease-in-out 0.8s infinite;
+    }
+    @keyframes clarao {
+      0% { transform: scale(0.45); filter: brightness(2.4); }
+      100% { transform: scale(1); filter: brightness(1); }
+    }
+    @keyframes tremer {
+      0%, 100% { transform: scale(1); }
+      40% { transform: scale(1.04); }
+      70% { transform: scale(0.97); }
+    }
+
+    /* Fumaça: sobe quando o lampião se apaga */
+    .lamparina .fumo {
+      position: absolute;
+      left: 50%;
+      top: 34px;
+      width: 12px;
+      height: 12px;
+      margin-left: -6px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(205, 205, 205, 0.65), rgba(170, 170, 170, 0) 70%);
+      filter: blur(2px);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .lamparina .f1 { --dx: -6px; }
+    .lamparina .f2 { --dx: 7px; }
+    .lamparina .f3 { --dx: -2px; }
+    .lamparina.fumaca .fumo { animation: fumaca 1.9s ease-out forwards; }
+    .lamparina.fumaca .f2 { animation-delay: 0.25s; }
+    .lamparina.fumaca .f3 { animation-delay: 0.5s; }
+    @keyframes fumaca {
+      0% { opacity: 0; transform: translate(0, 0) scale(0.5); }
+      20% { opacity: 0.8; }
+      100% { opacity: 0; transform: translate(var(--dx), -34px) scale(2.4); }
+    }
+
+    /* Mariposas em volta da luz (só quando está acesa) */
+    .lamparina .mariposa {
+      position: absolute;
+      left: 50%;
+      top: 68px;
+      width: 10px;
+      height: 8px;
+      margin: -4px 0 0 -5px;
+      opacity: var(--lamp, 0);
+      transition: opacity 0.6s;
+      pointer-events: none;
+      animation: voar-a 9s ease-in-out infinite;
+    }
+    .lamparina:not(.acesa) .mariposa { animation-play-state: paused; }
+    .lamparina .mariposa::before,
+    .lamparina .mariposa::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      width: 5px;
+      height: 7px;
+      background: #f4ecd8;
+      border-radius: 60% 60% 50% 50%;
+      box-shadow: 0 0 4px rgba(255, 220, 150, 0.9);
+      animation: bater 0.14s ease-in-out infinite alternate;
+    }
+    .lamparina .mariposa::before { left: 0; transform-origin: 100% 50%; }
+    .lamparina .mariposa::after { right: 0; transform-origin: 0 50%; }
+    .lamparina .m2 { animation-name: voar-b; animation-duration: 11s; animation-delay: -3s; }
+    .lamparina .m3 { animation-direction: reverse; animation-duration: 7s; animation-delay: -2s; }
+    @keyframes bater { from { transform: scaleX(1); } to { transform: scaleX(0.25); } }
+    @keyframes voar-a {
+      0%, 100% { transform: translate(-26px, -6px); }
+      14% { transform: translate(-14px, -26px); }
+      28% { transform: translate(8px, -30px); }
+      42% { transform: translate(26px, -10px); }
+      57% { transform: translate(20px, 18px); }
+      71% { transform: translate(0, 28px); }
+      85% { transform: translate(-22px, 16px); }
+    }
+    @keyframes voar-b {
+      0%, 100% { transform: translate(24px, -20px); }
+      20% { transform: translate(-6px, -34px); }
+      40% { transform: translate(-28px, -4px); }
+      60% { transform: translate(-16px, 24px); }
+      80% { transform: translate(14px, 22px); }
+    }
+
+    /* Plaquinha "Voltar" ao lado do lampião, só aparece quando ele está aceso */
+    .lamparina .rotulo {
+      position: absolute;
+      left: calc(100% + 6px);
+      top: 56px;
+      white-space: nowrap;
+      font: 700 0.72rem Georgia, "Times New Roman", serif;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: #4a2f17;
+      background: #f3e3bd;
+      padding: 4px 9px;
+      transform: rotate(3deg);
+      box-shadow: 1px 3px 5px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      transition: opacity 0.4s;
+      pointer-events: none;
+    }
+    .lamparina.acesa .rotulo { opacity: 1; }
+
+    /* ===== Superfície de cortiça ===== */
+    .cortica {
+      position: relative;
+      z-index: 1;
+      min-height: calc(100vh - var(--topo-espaco) - var(--haste) - 2 * var(--moldura));
+      display: flex;
+      padding: 32px 24px;
+      background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .22 0 0 0 0 .10 0 0 0 0 .02 0 0 0 1.6 -.62'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23a)'/%3E%3C/svg%3E"),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.6' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .98 0 0 0 0 .78 0 0 0 0 .5 0 0 0 1.6 -.75'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23b)'/%3E%3C/svg%3E"),
+        #b0682f;
+      box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.5), inset 0 0 4px rgba(0, 0, 0, 0.6);
+    }
+
+
+
+    /* Luz do lampião sobre a cortiça (quando aceso) */
+    .cortica::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background: radial-gradient(circle 560px at calc(var(--lamp-x) + 22px - var(--moldura)) calc(72px - var(--moldura)),
+        rgba(255, 185, 95, 0.5) 0, rgba(255, 150, 60, 0.22) 30%, rgba(255, 120, 40, 0.08) 55%, transparent 72%);
+      mix-blend-mode: screen;
+      opacity: 0;
+      transition: opacity 0.6s;
+    }
+    body.luz-acesa .cortica::after { opacity: calc(0.6 + 0.4 * var(--noite, 0)); }
+    /* Com a luz vindo do canto de cima à esquerda, as sombras dos cartazes ficam mais longas para a direita */
+    :where(body.luz-acesa) .opcao img { filter: drop-shadow(8px 13px 10px rgba(0, 0, 0, 0.55)); }
+
+    /* ===== Telas (cada tela é um quadro) ===== */
+    .tela { display: none; flex: 1; position: relative; }
+    .tela.ativa { display: flex; animation: aparecer 0.35s ease; }
+    @keyframes aparecer {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    /* Quadro principal: os dois itens no centro */
+    .tela-principal {
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 28px;
+      padding: 0 clamp(8px, 7vw, 110px);
+    }
+    @media (max-width: 640px) {
+      .tela-principal { justify-content: center; padding: 0; }
+    }
+
+    /* Quadros secundários (ainda vazios): o voltar é a lamparina */
+    .tela-secundaria {
+      align-items: flex-start;
+      justify-content: flex-start;
+    }
+
+    /* Os dois itens clicáveis */
+    .item {
+      position: relative;
+      border: none;
+      cursor: pointer;
+      font: inherit;
+      font-size: 1.4rem;
+      color: var(--tinta);
+      padding: 56px 44px;
+      box-shadow: 4px 8px 16px rgba(0, 0, 0, 0.45);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    /* Item 1: o cartaz de Missões (imagem com fundo transparente) */
+    .item1 {
+      background: none;
+      padding: 0;
+      box-shadow: none;
+      transform: rotate(-3deg);
+    }
+    .item1 img,
+    .item2 img {
+      display: block;
+      height: clamp(260px, 58vh, 460px);
+      width: auto;
+      filter: drop-shadow(4px 8px 8px rgba(0, 0, 0, 0.5));
+      transition: filter 0.2s;
+    }
+    .item1:hover,
+    .item1:focus-visible,
+    .item2:hover,
+    .item2:focus-visible { box-shadow: none; }
+    .item1:hover img,
+    .item1:focus-visible img,
+    .item2:hover img,
+    .item2:focus-visible img { filter: drop-shadow(6px 12px 14px rgba(0, 0, 0, 0.6)); }
+    /* Item 2: o cartaz de Procurados (imagem com fundo transparente) */
+    .item2 {
+      background: none;
+      padding: 0;
+      box-shadow: none;
+      transform: rotate(2.5deg);
+    }
+    .item:hover,
+    .item:focus-visible {
+      transform: rotate(0deg) scale(1.06);
+      box-shadow: 6px 12px 24px rgba(0, 0, 0, 0.55);
+      outline: none;
+    }
+
+    /* Quadro do Item 2: os cartazes de Procurados */
+    .tela-lista {
+      flex-direction: column;
+      gap: 28px;
+    }
+    /* As 5 opções numa fileira só, do meio da esquerda ao meio da direita */
+    /* Linha no meio do quadro: 1 colada à esquerda, 3 no centro, 5 colada à direita */
+    .opcoes {
+      flex: 1;
+      width: 100%;
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      justify-content: space-between;
+    }
+    /* Cada opção é um cartaz de Procurado (imagem com fundo transparente) */
+    .opcao {
+      flex: 0 0 auto;
+      background: none;
+      padding: 0;
+      box-shadow: none;
+      transform: none;
+    }
+    .opcao img {
+      display: block;
+      height: clamp(170px, 36vh, 330px);
+      width: auto;
+      filter: drop-shadow(4px 8px 8px rgba(0, 0, 0, 0.5));
+      transition: filter 0.2s;
+    }
+    .opcao:hover,
+    .opcao:focus-visible { box-shadow: none; }
+    .opcao:hover img,
+    .opcao:focus-visible img { filter: drop-shadow(6px 12px 14px rgba(0, 0, 0, 0.6)); }
+    @media (max-width: 700px) {
+      .opcoes { flex-wrap: wrap; justify-content: center; gap: 16px; }
+      .opcao img { height: clamp(150px, 28vh, 240px); }
+    }
+
+    /* ===== Modo Mestre ===== */
+    /* Botão escondido no canto de baixo à direita: quase invisível, aparece ao passar o mouse */
+    .mestre-chave {
+      position: fixed;
+      right: 10px;
+      bottom: 10px;
+      z-index: 30;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      color: #fff;
+      font-size: 16px;
+      line-height: 1;
+      cursor: pointer;
+      opacity: 0.12;
+      transition: opacity 0.2s, background 0.2s;
+    }
+    .mestre-chave:hover,
+    .mestre-chave:focus-visible { opacity: 0.85; background: rgba(0, 0, 0, 0.35); outline: none; }
+    body.mestre .mestre-chave { display: none; }
+
+    /* Tudo o que só o Mestre vê: coloque a classe "so-mestre" e o atributo "hidden" no elemento */
+    .so-mestre[hidden] { display: none !important; }
+
+    /* Janela da senha */
+    #dialogo-mestre {
+      width: min(340px, 92vw);
+      padding: 22px 24px 18px;
+      border: 3px solid #5a3a1d;
+      border-radius: 4px;
+      background:
+        radial-gradient(ellipse at 20% 10%, rgba(120, 80, 30, 0.18), transparent 55%),
+        radial-gradient(ellipse at 85% 95%, rgba(120, 80, 30, 0.22), transparent 55%),
+        #f3e3bd;
+      color: #4a2f17;
+      font-family: Georgia, "Times New Roman", serif;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6);
+    }
+    #dialogo-mestre::backdrop { background: rgba(10, 6, 2, 0.65); }
+    #dialogo-mestre h2 { margin: 0 0 4px; font-size: 1.1rem; letter-spacing: 2px; text-transform: uppercase; }
+    #dialogo-mestre .dica { margin: 0 0 14px; font-size: 0.85rem; opacity: 0.8; }
+    #dialogo-mestre input {
+      width: 100%;
+      padding: 9px 10px;
+      font: inherit;
+      font-size: 1rem;
+      letter-spacing: 3px;
+      border: 2px solid #8b5e34;
+      border-radius: 3px;
+      background: #fffaf0;
+      color: #3b2a1a;
+    }
+    #dialogo-mestre input:focus { outline: 2px solid #ea580c; outline-offset: 1px; }
+    #dialogo-mestre .erro { min-height: 1.3em; margin: 8px 0 0; font-size: 0.85rem; color: #9b1c1c; }
+    #dialogo-mestre .botoes { display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px; }
+    #dialogo-mestre .botoes button {
+      font: inherit;
+      font-weight: 700;
+      padding: 7px 16px;
+      border: 2px solid #5a3a1d;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+    #dialogo-mestre .btn-entrar { background: #8b5e34; color: #fff4dc; }
+    #dialogo-mestre .btn-entrar:hover { background: #a3703f; }
+    #dialogo-mestre .btn-cancelar { background: transparent; color: #4a2f17; }
+    #dialogo-mestre .btn-cancelar:hover { background: rgba(90, 58, 29, 0.12); }
+    #dialogo-mestre.errou { animation: chacoalhar 0.35s; }
+    @keyframes chacoalhar {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-9px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(4px); }
+    }
+
+    /* Indicador: placa dourada "MESTRE" (clique em Sair para voltar ao normal) */
+    .selo-mestre {
+      position: fixed;
+      left: 50%;
+      bottom: 14px;
+      transform: translateX(-50%);
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 10px 7px 16px;
+      border: 2px solid #6b4a10;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #f7dc7a, #d6a62d 55%, #a8771a);
+      color: #3a2308;
+      font: 800 0.85rem Georgia, "Times New Roman", serif;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      white-space: nowrap;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5), 0 0 16px rgba(255, 200, 80, 0.5);
+      animation: brilho-mestre 3s ease-in-out infinite;
+    }
+    .selo-mestre button {
+      border: none;
+      border-radius: 999px;
+      padding: 3px 10px;
+      background: rgba(58, 35, 8, 0.2);
+      color: inherit;
+      font: 700 0.68rem Georgia, "Times New Roman", serif;
+      letter-spacing: 1px;
+      cursor: pointer;
+    }
+    .selo-mestre button:hover { background: rgba(58, 35, 8, 0.38); }
+    @keyframes brilho-mestre {
+      0%, 100% { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5), 0 0 12px rgba(255, 200, 80, 0.35); }
+      50% { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5), 0 0 26px rgba(255, 210, 100, 0.8); }
+    }
+    /* Painel do Mestre: agora também tem os botões das imagens */
+    .selo-mestre { flex-wrap: wrap; justify-content: center; row-gap: 6px; max-width: calc(100vw - 24px); border-radius: 24px; padding: 7px 12px 7px 16px; }
+    .selo-mestre button:disabled { opacity: 0.4; cursor: not-allowed; }
+    .selo-mestre button.pedindo { background: #9b1c1c; color: #fff; opacity: 1; }
+    .selo-estado { font: 600 0.7rem Georgia, "Times New Roman", serif; letter-spacing: 0; text-transform: none; opacity: 0.9; }
+    .selo-estado:empty { display: none; }
+
+    /* ===== Imagens colocadas pelo Mestre ===== */
+    .camada-img { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+    .img-item { position: absolute; pointer-events: none; touch-action: none; user-select: none; -webkit-user-select: none; }
+    .img-item img {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: fill;                 /* deixa esticar para mudar a proporção */
+      pointer-events: none; -webkit-user-drag: none;
+      filter: drop-shadow(4px 8px 8px rgba(0, 0, 0, 0.5));
+    }
+    body.mestre .img-item { pointer-events: auto; cursor: move; }
+    body.mestre .img-item:hover { outline: 1px dashed rgba(255, 230, 160, 0.75); outline-offset: 2px; }
+    .img-item.sel, body.mestre .img-item.sel:hover { outline: 2px dashed #ffd36b; outline-offset: 2px; }
+    .alca {
+      position: absolute; display: none; width: 14px; height: 14px; box-sizing: border-box;
+      background: #ffd36b; border: 2px solid #5a3a1d; border-radius: 3px;
+    }
+    body.mestre .img-item.sel .alca { display: block; }
+    .alca.nw { left: -9px; top: -9px; cursor: nwse-resize; }
+    .alca.ne { right: -9px; top: -9px; cursor: nesw-resize; }
+    .alca.sw { left: -9px; bottom: -9px; cursor: nesw-resize; }
+    .alca.se { right: -9px; bottom: -9px; cursor: nwse-resize; }
+    .alca.n, .alca.s, .alca.e, .alca.w { background: #fff4d0; border-radius: 50%; }   /* lados: esticam e mudam a proporção */
+    .alca.n { left: 50%; top: -9px; margin-left: -7px; cursor: ns-resize; }
+    .alca.s { left: 50%; bottom: -9px; margin-left: -7px; cursor: ns-resize; }
+    .alca.w { left: -9px; top: 50%; margin-top: -7px; cursor: ew-resize; }
+    .alca.e { right: -9px; top: 50%; margin-top: -7px; cursor: ew-resize; }
+    @media (pointer: coarse) { .alca { width: 22px; height: 22px; } .alca.nw { left: -13px; top: -13px; } .alca.ne { right: -13px; top: -13px; } .alca.sw { left: -13px; bottom: -13px; } .alca.se { right: -13px; bottom: -13px; } .alca.n { top: -13px; margin-left: -11px; } .alca.s { bottom: -13px; margin-left: -11px; } .alca.w { left: -13px; margin-top: -11px; } .alca.e { right: -13px; margin-top: -11px; } }
+    .img-x {
+      position: absolute; right: -6px; top: -36px; display: none; min-width: 26px; height: 26px; padding: 0 8px;
+      border: 2px solid #5a0f0f; border-radius: 13px; background: #c0392b; color: #fff;
+      font: 700 0.75rem Georgia, "Times New Roman", serif; line-height: 1; white-space: nowrap; cursor: pointer;
+    }
+    body.mestre .img-item.sel .img-x { display: block; }
+    .img-x.pedindo { background: #8b1111; }
+
+    /* ===== Cartaz voando ao abrir uma ficha ===== */
+    .voo { position: fixed; inset: 0; z-index: 9999; overflow: hidden; perspective: 1100px; }
+    .voo-fundo { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at center, rgba(12, 14, 40, 0.25), rgba(4, 5, 20, 0.85)); }
+    .voo-cartaz { position: absolute; margin: 0; max-width: none; transform-origin: center; will-change: transform; pointer-events: none; filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.6)); }
+
+    /* ===== Ficha Ninja (atributos) ===== */
+    .ficha-area { position: absolute; inset: 0; }
+    .cena { position: absolute; left: 50%; top: 50%; transform-origin: center; }
+    .bloco { position: absolute; }
+    .ficha-fixa { width: 440px; height: 480px; }
+    .carta { filter: drop-shadow(4px 7px 7px rgba(0, 0, 0, 0.5)); }
+    .carta .papel { color: #1c140d; font-family: Georgia, "Times New Roman", serif; }
+    .f-fita.mini { width: 34px; height: 12px; top: -3px; }
+    .f-fita.mini.e { left: -8px; }
+    .f-fita.mini.d { right: -8px; }
+    .v-rotulo { position: absolute; left: 0; right: 0; top: 12px; text-align: center; font: 700 12px Georgia, serif; letter-spacing: 0.3em; text-indent: 0.3em; text-shadow: 0 0 4px rgba(255, 248, 225, 0.9); }
+    .v-num { position: absolute; left: 0; right: 0; top: 28px; text-align: center; font: italic 900 42px/1 Georgia, "Times New Roman", serif; letter-spacing: 0.02em; text-shadow: 0 0 5px rgba(255, 248, 225, 0.8); }
+    .v-barra { position: absolute; left: 36px; right: 36px; top: 84px; height: 14px; box-sizing: border-box; border-radius: 7px; background: #0b0908; box-shadow: 0 0 0 2px #0b0908, 0 0 0 3.5px rgba(241, 230, 204, 0.75); overflow: hidden; }
+    .v-enche { display: block; height: 100%; background: linear-gradient(#f6d995, #c98f2e); transition: width 0.3s ease; }
+    .k-enche { background: linear-gradient(#a9d8f5, #3f86bf); }
+    /* Cores de cada ficha (opção 1 vermelho, 2 amarelo, 3 cinza, 4 roxo): hexágono interno e barra de vida */
+    .ficha-area { --poli-fill: rgba(222,170,80,.55); --poli-stroke: #f3cf86; --pt: #f3cf86; --pt-borda: #5a3a12; --vida-1: #f6d995; --vida-2: #c98f2e; }
+    .f-poli { fill: var(--poli-fill); stroke: var(--poli-stroke); }
+    .f-pt { fill: var(--pt); stroke: var(--pt-borda); }
+    .v-enche:not(.k-enche) { background: linear-gradient(var(--vida-1), var(--vida-2)); }
+    #tela-2-1 .ficha-area { --poli-fill: rgba(214,48,48,.58); --poli-stroke: #ff7d6e; --pt: #ff8f80; --pt-borda: #5a0f0f; --vida-1: #ffa090; --vida-2: #c0281f; }
+    #tela-2-2 .ficha-area { --poli-fill: rgba(255,214,40,.58); --poli-stroke: #ffe66b; --pt: #ffe970; --pt-borda: #6b5200; --vida-1: #fff08a; --vida-2: #e0b400; }
+    #tela-2-3 .ficha-area { --poli-fill: rgba(165,165,172,.62); --poli-stroke: #e2e2e6; --pt: #e6e6ea; --pt-borda: #3a3a3f; --vida-1: #e8e8ec; --vida-2: #8a8a92; }
+    #tela-2-4 .ficha-area { --poli-fill: rgba(150,80,210,.62); --poli-stroke: #d2a6ff; --pt: #dcb8ff; --pt-borda: #3d1a66; --vida-1: #dfbfff; --vida-2: #8a3fd0; }
+    .v-mestre { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; justify-content: center; gap: 6px; }
+    .f-mb.largo { width: auto; min-width: 34px; padding: 0 8px; border-radius: 12px; font-size: 12px; }
+
+    .folha-sombra { position: absolute; inset: 0; filter: drop-shadow(5px 9px 9px rgba(0, 0, 0, 0.55)); transform: rotate(-0.5deg); }
+    .folha, .papel {
+      position: absolute; inset: 0; color: #1c140d; font-family: Georgia, "Times New Roman", serif;
+      background:
+        radial-gradient(ellipse at 50% 45%, rgba(255, 248, 225, 0.35), rgba(110, 70, 25, 0) 60%, rgba(90, 55, 20, 0.45) 100%),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' seed='5' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .24 0 0 0 0 .1 0 0 0 .55 -.12'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23a)'/%3E%3C/svg%3E"),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='500' height='500'%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012' numOctaves='3' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .3 0 0 0 0 .12 0 0 0 1.4 -.45'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23b)'/%3E%3C/svg%3E"),
+        #d8c5a0;
+    }
+    .ficha-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .f-cab { position: absolute; left: 26px; right: 26px; top: 14px; height: 30px; display: flex; align-items: center; gap: 12px; }
+    .f-cab b { font: 800 22px Georgia, "Times New Roman", serif; letter-spacing: 0.12em; white-space: nowrap; }
+    .f-seta { flex: 1; height: 2px; background: #1c140d; position: relative; }
+    .f-seta::after { content: ""; position: absolute; right: -2px; top: -5px; border-left: 9px solid #1c140d; border-top: 6px solid transparent; border-bottom: 6px solid transparent; }
+    .f-seta.d::after { right: auto; left: -2px; border-left: 0; border-right: 9px solid #1c140d; }
+    .f-fita { position: absolute; top: -6px; width: 64px; height: 20px; background: rgba(236, 222, 176, 0.62); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); }
+    .f-fita.e { left: -14px; transform: rotate(-35deg); }
+    .f-fita.d { right: -14px; transform: rotate(35deg); }
+
+    .f-attr { position: absolute; width: 100px; margin-left: -50px; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+    .f-nome { font: 700 13px Georgia, "Times New Roman", serif; letter-spacing: 0.02em; white-space: nowrap; text-shadow: 0 0 4px rgba(255, 248, 225, 0.9); }
+    .f-badge {
+      display: grid; place-items: center; width: 46px; height: 46px; box-sizing: border-box; border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #2c2621, #0a0807 70%); border: 3px solid #f1e6cc;
+      box-shadow: 0 0 0 2px #0a0807, 0 3px 6px rgba(0, 0, 0, 0.45);
+      color: #fff; font: italic 900 23px Georgia, "Times New Roman", serif;
+    }
+    .f-badge.tres { font-size: 17px; }
+    .f-linha { display: flex; align-items: center; gap: 4px; }
+    .f-mod { min-width: 34px; text-align: center; font: italic 800 16px Georgia, "Times New Roman", serif; }
+    .f-mb {
+      width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 2px solid #1c140d; background: #ead9b0; color: #1c140d;
+      font: 900 15px/1 Georgia, "Times New Roman", serif; cursor: pointer; display: grid; place-items: center;
+    }
+    .f-mb:hover:not(:disabled) { background: #fff3cf; }
+    .f-mb:active:not(:disabled) { transform: scale(0.9); }
+    .f-mb:disabled { opacity: 0.28; cursor: not-allowed; }
+    @media (pointer: coarse) { .f-mb { width: 28px; height: 28px; } }
+
+    .f-centro { position: absolute; left: 160px; top: 212px; width: 120px; height: 80px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #f6e7c1; text-shadow: 0 1px 4px #000, 0 0 8px #000; pointer-events: none; }
+    .f-centro b { font: italic 900 38px/1 Georgia, "Times New Roman", serif; }
+    .f-centro span { font: 700 10px Georgia, serif; letter-spacing: 0.25em; margin-top: 2px; }
+    .f-centro small { font: italic 600 11px Georgia, serif; opacity: 0.85; }
+    .f-total { position: absolute; left: 20px; top: 60px; width: 122px; padding: 6px 4px 7px; text-align: center; border: 2px solid #1c140d; border-radius: 6px; background: rgba(236, 222, 176, 0.55); display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .f-total > span { font: 700 10px Georgia, serif; letter-spacing: 0.08em; text-transform: uppercase; }
+    .f-total > div { display: flex; align-items: center; gap: 6px; }
+    .f-total b { min-width: 34px; font: italic 900 20px Georgia, serif; }
+    .f-link {
+      position: absolute; right: 20px; bottom: 20px; width: 78px; height: 78px; box-sizing: border-box; border-radius: 50%;
+      display: grid; place-items: center; overflow: hidden;
+      background: radial-gradient(circle at 35% 30%, #3a322b, #0a0807 75%); border: 3px solid #f1e6cc;
+      box-shadow: 0 0 0 2px #0a0807, 0 3px 7px rgba(0, 0, 0, 0.5); transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .f-link img { width: 90%; height: 90%; object-fit: contain; pointer-events: none; }
+    .f-link:hover, .f-link:focus-visible { transform: scale(1.1) rotate(-4deg); box-shadow: 0 0 0 2px #0a0807, 0 0 14px 3px rgba(255, 210, 110, 0.65); outline: none; }
+    .f-aviso { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font: italic 600 12px Georgia, serif; opacity: 0.75; min-height: 14px; }
+
+    @media (prefers-reduced-motion: reduce) { .selo-mestre, #dialogo-mestre.errou { animation: none; } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .nuvem, .estrelas i, .tela.ativa, .lamparina, .lamparina *, .lamparina *::before, .lamparina *::after { animation: none !important; }
+      .lamparina .mariposa { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Céu atrás do quadro -->
+  <div class="ceu" id="ceu" aria-hidden="true">
+    <div class="estrelas" id="estrelas"></div>
+    <div class="corpo sol" id="corpo"></div>
+    <div class="nuvem n1"></div>
+    <div class="nuvem n2"></div>
+    <div class="nuvem n3"></div>
+    <div class="nuvem n4"></div>
+  </div>
+
+  <div class="suporte">
+    <!-- Hastes de madeira que seguram o quadro -->
+    <div class="haste esq"></div>
+    <div class="haste dir"></div>
+
+    <!-- Telhadinho de madeira -->
+    <div class="telhado" aria-hidden="true"><i></i></div>
+
+    <!-- Lamparina pendurada no telhado -->
+    <button class="lamparina" id="lamparina" type="button" aria-label="Voltar" title="Voltar" disabled>
+      <span class="halo"></span>
+      <svg class="lampiao" viewBox="0 0 44 100" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="lm-ferro" x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0" stop-color="#1b1d21"/><stop offset=".4" stop-color="#5d626b"/><stop offset="1" stop-color="#1b1d21"/>
+          </linearGradient>
+          <linearGradient id="lm-vidro" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0" stop-color="#241b13"/><stop offset="1" stop-color="#5b4630"/>
+          </linearGradient>
+          <radialGradient id="lm-luz" cx=".5" cy=".72" r=".75">
+            <stop offset="0" stop-color="#fffbe0"/><stop offset=".35" stop-color="#ffc857"/><stop offset=".75" stop-color="#e8781a"/><stop offset="1" stop-color="#a8430c"/>
+          </radialGradient>
+          <linearGradient id="lm-fuligem" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0" stop-color="#000" stop-opacity=".6"/><stop offset=".4" stop-color="#000" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="lm-chama" x1="0" x2="0" y1="1" y2="0">
+            <stop offset="0" stop-color="#ff8a1f"/><stop offset="1" stop-color="#ffc24a"/>
+          </linearGradient>
+        </defs>
+        <!-- gancho de ferro preso ao telhado e corrente com elos -->
+        <circle cx="22" cy="3.2" r="2.5" fill="none" stroke="#2a2d32" stroke-width="1.7"/>
+        <path d="M22 5.7c-2.6 1.6-2.6 3.4 0 4.6s2.6 3 0 4.4" fill="none" stroke="#2a2d32" stroke-width="1.5" stroke-linecap="round"/>
+        <g fill="none" stroke="#3d4148" stroke-width="1.15">
+          <ellipse cx="22" cy="16" rx="1.9" ry="2.5"/><ellipse cx="22" cy="20" rx="1" ry="2.5"/>
+          <ellipse cx="22" cy="24" rx="1.9" ry="2.5"/><ellipse cx="22" cy="28" rx="1" ry="2.5"/>
+        </g>
+        <circle cx="22" cy="32.5" r="2" fill="none" stroke="#2a2d32" stroke-width="1.5"/>
+        <!-- alça arqueada -->
+        <path d="M13 44.5 C13 31 31 31 31 44.5" fill="none" stroke="#2a2d32" stroke-width="2.2" stroke-linecap="round"/>
+        <!-- tampa -->
+        <path d="M9.5 49 L16.5 39.5 H27.5 L34.5 49 Z" fill="url(#lm-ferro)"/>
+        <circle cx="22" cy="38" r="2.3" fill="#2a2d32"/>
+        <rect x="9" y="48.2" width="26" height="2.6" rx="1" fill="url(#lm-ferro)"/>
+        <!-- vidro, luz acesa e fuligem -->
+        <rect x="12" y="50.8" width="20" height="36" fill="url(#lm-vidro)"/>
+        <rect class="luz-vidro" x="12" y="50.8" width="20" height="36" fill="url(#lm-luz)"/>
+        <rect x="12" y="50.8" width="20" height="36" fill="url(#lm-fuligem)"/>
+        <!-- pavio e chama -->
+        <rect x="19" y="82" width="6" height="3.4" rx=".8" fill="#2a2d32"/>
+        <g class="chama"><g class="chama-fx">
+          <path d="M22 82 C16.8 82 15.8 76 19 71.5 C20.2 69.8 20.8 67.8 21.2 65 C22.2 67.8 22.8 69 24.4 71 C27.6 75 27.2 82 22 82Z" fill="url(#lm-chama)"/>
+          <path d="M22 82 C19.4 82 18.9 78 20.4 75.2 C21.2 73.7 21.6 72.6 22 71 C22.7 73.2 23.4 74.2 24 75.6 C25 78.4 24.2 82 22 82Z" fill="#ffe58a"/>
+          <ellipse cx="22" cy="79.2" rx="1.5" ry="2.6" fill="#fffbe8"/>
+        </g></g>
+        <!-- reflexo no vidro -->
+        <path d="M14 52 H16.6 L15.4 86 H14 Z" fill="#fff" opacity=".16"/>
+        <!-- armação de ferro -->
+        <rect x="11" y="50" width="2.2" height="38" fill="url(#lm-ferro)"/>
+        <rect x="30.8" y="50" width="2.2" height="38" fill="url(#lm-ferro)"/>
+        <rect x="9.5" y="87" width="25" height="2.6" rx="1" fill="url(#lm-ferro)"/>
+        <!-- base -->
+        <path d="M10 89.5 H34 L31.5 97 H12.5 Z" fill="url(#lm-ferro)"/>
+        <rect x="14" y="96.6" width="3" height="2.4" rx=".6" fill="#2a2d32"/>
+        <rect x="27" y="96.6" width="3" height="2.4" rx=".6" fill="#2a2d32"/>
+      </svg>
+      <span class="fumo f1"></span><span class="fumo f2"></span><span class="fumo f3"></span>
+      <span class="mariposa m1"></span><span class="mariposa m2"></span><span class="mariposa m3"></span>
+      <span class="rotulo">← Voltar</span>
+    </button>
+
+  <div class="quadro">
+    <!-- As quatro barras da moldura -->
+    <span class="barra topo"></span>
+    <span class="barra base"></span>
+    <span class="barra esq"></span>
+    <span class="barra dir"></span>
+
+    <!-- Cantoneiras de ferro -->
+    <i class="canto tl"></i>
+    <i class="canto tr"></i>
+    <i class="canto bl"></i>
+    <i class="canto br"></i>
+
+    <div class="cortica">
+
+      <!-- Quadro principal -->
+      <section class="tela tela-principal ativa" id="tela-principal">
+        <button class="item item1" data-ir="tela-1" aria-label="Abrir quadro de Missões">
+          <img src="missoes.png" alt="Cartaz de Missões">
+        </button>
+        <button class="item item2" data-ir="tela-2" aria-label="Abrir quadro de Procurados">
+          <img src="procurados.png" alt="Cartaz de Procurados">
+        </button>
+      </section>
+
+      <!-- Outro quadro, aberto pelo Item 1 -->
+      <section class="tela tela-secundaria" id="tela-1" data-voltar="tela-principal">
+      </section>
+
+      <!-- Outro quadro, aberto pelo Item 2 -->
+      <section class="tela tela-secundaria tela-lista" id="tela-2" data-voltar="tela-principal">
+        <div class="opcoes">
+          <button class="item opcao" data-ir="tela-2-1" aria-label="Abrir cartaz 1"><img src="procurado-1.png" alt="Cartaz de Procurado 1"></button>
+          <button class="item opcao" data-ir="tela-2-2" aria-label="Abrir cartaz 2"><img src="procurado-2.png" alt="Cartaz de Procurado 2"></button>
+          <button class="item opcao" data-ir="tela-2-3" aria-label="Abrir cartaz 3"><img src="procurado-3.png" alt="Cartaz de Procurado 3"></button>
+          <button class="item opcao" data-ir="tela-2-4" aria-label="Abrir cartaz 4"><img src="procurado-4.png" alt="Cartaz de Procurado 4"></button>
+        </div>
+      </section>
+
+      <!-- Áreas abertas pelas 5 opções do Item 2 (cada uma volta para o quadro do Item 2) -->
+      <section class="tela tela-secundaria" id="tela-2-1" data-voltar="tela-2">
+      </section>
+      <section class="tela tela-secundaria" id="tela-2-2" data-voltar="tela-2">
+      </section>
+      <section class="tela tela-secundaria" id="tela-2-3" data-voltar="tela-2">
+      </section>
+      <section class="tela tela-secundaria" id="tela-2-4" data-voltar="tela-2">
+      </section>
+    </div>
+  </div>
+  </div>
+
+  <!-- ===== Modo Mestre ===== -->
+  <button class="mestre-chave" id="mestre-chave" type="button" aria-label="Entrar como Mestre">✦</button>
+
+  <div class="selo-mestre so-mestre" id="selo-mestre" role="status" hidden>
+    <span>♛ Mestre</span>
+    <button id="img-adicionar" type="button" title="Colocar uma imagem neste quadro">＋ Imagem</button>
+    <button id="img-excluir" type="button" title="Excluir a imagem selecionada" disabled>✕ Excluir</button>
+    <span class="selo-estado" id="img-estado"></span>
+    <button id="mestre-sair" type="button">Sair</button>
+    <input type="file" id="arquivo-imagem" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+  </div>
+
+  <dialog id="dialogo-mestre">
+    <form id="form-mestre" autocomplete="off">
+      <h2>Acesso do Mestre</h2>
+      <p class="dica">Digite a senha para continuar.</p>
+      <input id="senha-mestre" type="password" aria-label="Senha do Mestre" autocomplete="off">
+      <p class="erro" id="erro-mestre" role="alert"></p>
+      <div class="botoes">
+        <button type="button" class="btn-cancelar" id="cancelar-mestre">Cancelar</button>
+        <button type="button" class="btn-entrar" id="entrar-mestre">Entrar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    // ===== Troca de quadros =====
+    const telas = document.querySelectorAll(".tela");
+
+    const lamparina = document.getElementById("lamparina");
+
+    let fumacaTimer;
+
+    function mostrarTela(id) {
+      telas.forEach((t) => t.classList.toggle("ativa", t.id === id));
+      selecionar(null);
+      // O lampião acende quando existe um quadro para onde voltar
+      const podeVoltar = !!document.getElementById(id).dataset.voltar;
+      const estavaAceso = lamparina.classList.contains("acesa");
+      lamparina.classList.toggle("acesa", podeVoltar);
+      lamparina.disabled = !podeVoltar;
+      document.body.classList.toggle("luz-acesa", podeVoltar);
+      // Ao apagar, sobe uma fumaça
+      if (podeVoltar) {
+        lamparina.classList.remove("fumaca");
+      } else if (estavaAceso) {
+        lamparina.classList.remove("fumaca");
+        void lamparina.offsetWidth;            // reinicia a animação
+        lamparina.classList.add("fumaca");
+        clearTimeout(fumacaTimer);
+        fumacaTimer = setTimeout(() => lamparina.classList.remove("fumaca"), 2600);
+      }
+      window.scrollTo(0, 0);
+    }
+
+    // Ao abrir um dos 4 cartazes: ele cai, gira e voa até a tela; depois desliza para baixo revelando a ficha
+    let voando = false;
+    async function voarCartaz(botao) {
+      const alvo = botao.dataset.ir;
+      const img = botao.querySelector("img");
+      if (voando) return;
+      if (!img || !img.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) { mostrarTela(alvo); return; }
+      voando = true;
+      const camada = document.createElement("div");
+      camada.className = "voo";
+      try {
+        const r = img.getBoundingClientRect(), vw = innerWidth, vh = innerHeight;
+        const fundo = document.createElement("div");
+        fundo.className = "voo-fundo";
+        const cartaz = img.cloneNode();
+        cartaz.className = "voo-cartaz";
+        cartaz.alt = "";
+        // O cartaz é criado no tamanho real da imagem (nítido) e começa encolhido até o tamanho que tinha no quadro
+        const W0 = Math.max(img.naturalWidth || r.width, r.width), H0 = (W0 * r.height) / r.width, k = r.width / W0;
+        cartaz.style.left = r.left + r.width / 2 - W0 / 2 + "px"; cartaz.style.top = r.top + r.height / 2 - H0 / 2 + "px";
+        cartaz.style.width = W0 + "px"; cartaz.style.height = H0 + "px";
+        camada.append(fundo, cartaz);
+        document.body.appendChild(camada);
+        img.style.visibility = "hidden";
+        const dx = vw / 2 - (r.left + r.width / 2), dy = vh / 2 - (r.top + r.height / 2);
+        const cobrir = Math.max(vw / W0, vh / H0) * 1.3;
+        const pose = (x, y, rz, ry, esc) => "translate3d(" + x + "px," + y + "px,0) rotateZ(" + rz + "deg) rotateY(" + ry + "deg) scale(" + esc + ")";
+        fundo.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1100, fill: "forwards", easing: "ease-in" });
+        // 1) cai um pouco, é pego pelo vento, gira e vem na direção da tela
+        await cartaz.animate([
+          { transform: pose(0, 0, 0, 0, k), offset: 0 },
+          { transform: pose(0, 28, -9, 0, k * 1.06), offset: 0.2, easing: "ease-in" },
+          { transform: pose(dx * 0.45, dy * 0.45 - 70, 190, 170, k + (cobrir - k) * 0.4), offset: 0.6 },
+          { transform: pose(dx, dy, 360, 360, cobrir), offset: 1 },
+        ], { duration: 1100, fill: "forwards", easing: "cubic-bezier(.45,.05,.4,1)" }).finished;
+        // 2) a ficha aparece por trás do cartaz, que desliza para baixo e sai
+        mostrarTela(alvo);
+        const saida = cartaz.animate([
+          { transform: pose(dx, dy, 0, 0, cobrir) },
+          { transform: pose(dx, dy - 24, 0, 0, cobrir), offset: 0.15 },
+          { transform: pose(dx, dy + vh * 1.5, 3, 0, cobrir) },
+        ], { duration: 950, fill: "forwards", easing: "cubic-bezier(.6,0,.85,.4)" });
+        fundo.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 950, fill: "forwards" });
+        await saida.finished;
+      } catch (e) {
+        mostrarTela(alvo);
+      } finally {
+        camada.remove();
+        img.style.visibility = "";
+        voando = false;
+      }
+    }
+
+    document.querySelectorAll("[data-ir]").forEach((botao) => {
+      botao.addEventListener("click", () => (botao.classList.contains("opcao") ? voarCartaz(botao) : mostrarTela(botao.dataset.ir)));
+    });
+
+    // Clicar na lamparina acesa volta um quadro
+    lamparina.addEventListener("click", () => {
+      const atual = document.querySelector(".tela.ativa");
+      if (atual && atual.dataset.voltar) mostrarTela(atual.dataset.voltar);
+    });
+
+    // ===== Céu que muda conforme a hora =====
+    // Cada linha: [hora, cor de cima, cor de baixo]. O site mistura as cores entre uma linha e outra.
+    const FASES = [
+      [0,    "#050816", "#101a3a"],  // madrugada
+      [4.5,  "#070b1f", "#1a2550"],
+      [6,    "#3a4a8a", "#f59e6a"],  // amanhecer
+      [7.5,  "#5aa0e6", "#fdd8a0"],
+      [10,   "#2f86e0", "#9fd0f5"],  // dia
+      [15,   "#2a7fd6", "#a5d3f4"],
+      [17,   "#3f7fc9", "#f8c58a"],
+      [18.5, "#4a4a8f", "#f0805a"],  // pôr do sol
+      [19.5, "#1f2650", "#6b3f7a"],
+      [21,   "#0a0f2a", "#1a2450"],  // noite
+      [24,   "#050816", "#101a3a"]
+    ];
+
+    const ceu = document.getElementById("ceu");
+    const corpo = document.getElementById("corpo");
+    const estrelas = document.getElementById("estrelas");
+
+    // Cria as estrelas
+    for (let k = 0; k < 90; k++) {
+      const s = document.createElement("i");
+      const tam = Math.random() * 2 + 1;
+      s.style.left = Math.random() * 100 + "%";
+      s.style.top = Math.random() * 80 + "%";
+      s.style.width = s.style.height = tam + "px";
+      s.style.animationDelay = Math.random() * 4 + "s";
+      estrelas.appendChild(s);
+    }
+
+    function hexParaRgb(hex) {
+      const n = parseInt(hex.slice(1), 16);
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+
+    function misturar(a, b, t) {
+      const ca = hexParaRgb(a);
+      const cb = hexParaRgb(b);
+      return "rgb(" + ca.map((v, i) => Math.round(v + (cb[i] - v) * t)).join(",") + ")";
+    }
+
+    // Para testar outro horário, abra o site com ?hora=18.5 no final do endereço
+    function horaAtual() {
+      const teste = parseFloat(new URLSearchParams(location.search).get("hora"));
+      if (!isNaN(teste)) return ((teste % 24) + 24) % 24;
+      const d = new Date();
+      return d.getHours() + d.getMinutes() / 60;
+    }
+
+    function atualizarCeu() {
+      const h = horaAtual();
+
+      // Cores do degradê
+      let i = 0;
+      while (i < FASES.length - 2 && h >= FASES[i + 1][0]) i++;
+      const [h1, topo1, base1] = FASES[i];
+      const [h2, topo2, base2] = FASES[i + 1];
+      const t = (h - h1) / (h2 - h1);
+      ceu.style.setProperty("--topo", misturar(topo1, topo2, t));
+      ceu.style.setProperty("--base", misturar(base1, base2, t));
+
+      // Quanto é "noite" (0 = dia, 1 = noite total)
+      let noite;
+      if (h < 4.5 || h >= 20.5) noite = 1;
+      else if (h < 6.5) noite = (6.5 - h) / 2;
+      else if (h >= 18.5) noite = (h - 18.5) / 2;
+      else noite = 0;
+
+      estrelas.style.opacity = noite;
+
+      // À noite o quadro escurece e o brilho da lamparina (quando acesa) fica mais forte
+      const raiz = document.documentElement.style;
+      raiz.setProperty("--brilho", (1 - 0.5 * noite).toFixed(2));
+      raiz.setProperty("--noite", noite.toFixed(2));
+      ceu.style.setProperty("--nuvem-op", (0.92 - 0.82 * noite).toFixed(2));
+
+      // Sol de dia, lua de noite, cruzando o céu em arco
+      const dia = h >= 6 && h < 18;
+      const p = dia ? (h - 6) / 12 : ((h + 6) % 24) / 12;
+      corpo.className = "corpo " + (dia ? "sol" : "lua");
+      corpo.style.left = 5 + p * 90 + "%";
+      corpo.style.top = 82 - Math.sin(Math.PI * p) * 65 + "%";
+      ceu.style.setProperty("--cor-sol", p < 0.12 || p > 0.88 ? "#ffb347" : "#fff3b0");
+    }
+
+    atualizarCeu();
+    setInterval(atualizarCeu, 60000); // atualiza a cada minuto
+
+    // ===== Modo Mestre =====
+    // ATENÇÃO: o site roda inteiro no navegador, então isto é só uma "porta" visual, não uma proteção
+    // de verdade (quem abrir o código-fonte pode contorná-la). A senha não aparece escrita aqui,
+    // só o seu "hash" (SHA-256), o que dificulta ler, mas não impede de burlar.
+    const HASH_MESTRE = "30e7724015a1f378871306cc61d597224206a1233f1cc6eadf42b7ae4b0a2cc8";
+
+    // SHA-256 próprio (funciona em qualquer navegador e em pré-visualizações isoladas, onde o
+    // crypto.subtle do navegador pode não existir)
+    function sha256(texto) {
+      const K = [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2];
+      const H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+      const bytes = Array.from(new TextEncoder().encode(texto));
+      const bits = bytes.length * 8;
+      bytes.push(0x80);
+      while (bytes.length % 64 !== 56) bytes.push(0);
+      const hi = Math.floor(bits / 4294967296), lo = bits >>> 0;
+      for (let i = 3; i >= 0; i--) bytes.push((hi >>> (i * 8)) & 255);
+      for (let i = 3; i >= 0; i--) bytes.push((lo >>> (i * 8)) & 255);
+      const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+      const w = new Array(64);
+      for (let off = 0; off < bytes.length; off += 64) {
+        for (let i = 0; i < 16; i++) {
+          w[i] = (bytes[off + 4 * i] << 24) | (bytes[off + 4 * i + 1] << 16) | (bytes[off + 4 * i + 2] << 8) | bytes[off + 4 * i + 3];
+        }
+        for (let i = 16; i < 64; i++) {
+          const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+          const s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+          w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+        }
+        let [a, b, c, d, e, f, g, h] = H;
+        for (let i = 0; i < 64; i++) {
+          const t1 = (h + (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0;
+          const t2 = ((rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+          h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+        }
+        H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+        H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+      }
+      return H.map((x) => (x >>> 0).toString(16).padStart(8, "0")).join("");
+    }
+
+    // Liga/desliga o modo Mestre. Tudo com a classe "so-mestre" (e o atributo hidden) só aparece para o Mestre.
+    function aplicarMestre(ligado) {
+      document.body.classList.toggle("mestre", ligado);
+      document.querySelectorAll(".so-mestre").forEach((el) => { el.hidden = !ligado; });
+      if (ligado) {
+        if (IMG.modo === "servidor") gravarSessao("mestre-token", IMG.token);
+        else gravarSessao("mestre", HASH_MESTRE);
+        estado(estadoPadrao(), true);
+      } else {
+        gravarSessao("mestre", null);
+        gravarSessao("mestre-token", null);
+        IMG.token = null;
+        selecionar(null);
+      }
+    }
+    function ehMestre() { return document.body.classList.contains("mestre"); }
+
+    const dialogoMestre = document.getElementById("dialogo-mestre");
+    const campoSenha = document.getElementById("senha-mestre");
+    const erroMestre = document.getElementById("erro-mestre");
+
+    // Sem senha: clicar no botão já vira Mestre
+    document.getElementById("mestre-chave").addEventListener("click", async () => {
+      if (IMG.modo === "servidor") {
+        try {
+          const r = await fetch("/api/entrar", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok || !d.token) { alert(d.erro || "Não foi possível entrar agora."); return; }
+          IMG.token = d.token;
+        } catch (e) { alert("Sem conexão com o servidor."); return; }
+      }
+      aplicarMestre(true);
+    });
+    document.getElementById("cancelar-mestre").addEventListener("click", () => dialogoMestre.close());
+    document.getElementById("mestre-sair").addEventListener("click", () => aplicarMestre(false));
+
+    function senhaErrada(msg) {
+      erroMestre.textContent = msg || "Senha incorreta.";
+      campoSenha.select();
+      dialogoMestre.classList.remove("errou");
+      void dialogoMestre.offsetWidth;
+      dialogoMestre.classList.add("errou");
+    }
+
+    async function tentarEntrar() {
+      if (IMG.modo === "servidor") {
+        // Com o site publicado, quem confere a senha é o servidor (a senha não está escrita no código)
+        try {
+          erroMestre.textContent = "Verificando…";
+          const r = await fetch("/api/entrar", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ senha: campoSenha.value }),
+          });
+          if (r.status === 401) return senhaErrada();
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok || !d.token) { erroMestre.textContent = d.erro || "Não foi possível entrar agora."; return; }
+          IMG.token = d.token;
+          aplicarMestre(true);
+          dialogoMestre.close();
+        } catch (e) {
+          erroMestre.textContent = "Sem conexão com o servidor.";
+        }
+        return;
+      }
+      // Modo local (arquivo aberto no computador): a conferência é feita no próprio navegador
+      let certa = false;
+      try {
+        certa = sha256(campoSenha.value) === HASH_MESTRE;
+      } catch (err) {
+        erroMestre.textContent = "Este navegador não consegue verificar a senha.";
+        return;
+      }
+      if (certa) {
+        aplicarMestre(true);
+        dialogoMestre.close();
+      } else {
+        senhaErrada();
+      }
+    }
+
+    // Não usamos o envio do formulário (alguns visualizadores o bloqueiam): botão e tecla Enter chamam direto
+    document.getElementById("entrar-mestre").addEventListener("click", tentarEntrar);
+    campoSenha.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); tentarEntrar(); }
+    });
+    document.getElementById("form-mestre").addEventListener("submit", (e) => e.preventDefault());
+
+    // ===== Imagens do Mestre =====
+    // Modo "servidor" (site publicado com a pasta api/): as imagens ficam guardadas no Vercel Blob e TODOS veem.
+    // Modo "local" (arquivo aberto direto no computador): ficam só neste navegador, para testar.
+    const por = (id) => document.getElementById(id);
+    const IMG = { modo: "local", itens: [], sel: null, token: null, aviso: "" };
+    const TAMANHO_MIN = 24; // menor tamanho permitido, em pixels
+
+    function lerSessao(chave) { try { return sessionStorage.getItem(chave); } catch (e) { return null; } }
+    function gravarSessao(chave, valor) {
+      try { if (valor === null || valor === undefined) sessionStorage.removeItem(chave); else sessionStorage.setItem(chave, valor); } catch (e) {}
+    }
+
+    // ---- mensagem de estado no painel ----
+    let estadoTimer;
+    function estadoPadrao() {
+      if (IMG.modo === "local") return "só neste navegador";
+      if (IMG.aviso === "blob-nao-configurado") return "armazenamento não ligado";
+      return "";
+    }
+    function estado(texto, fixo) {
+      const el = por("img-estado");
+      el.textContent = texto;
+      clearTimeout(estadoTimer);
+      if (!fixo) estadoTimer = setTimeout(() => { el.textContent = estadoPadrao(); }, 3500);
+    }
+
+    // ---- armazenamento local (IndexedDB), usado quando não há servidor ----
+    function abrirBD() {
+      return new Promise((ok, erro) => {
+        const r = indexedDB.open("quadro-naruto", 1);
+        r.onupgradeneeded = () => { r.result.createObjectStore("imgs"); r.result.createObjectStore("layout"); };
+        r.onsuccess = () => ok(r.result);
+        r.onerror = () => erro(r.error);
+      });
+    }
+    async function bd(loja, modo, fn) {
+      const db = await abrirBD();
+      return new Promise((ok, erro) => {
+        const tx = db.transaction(loja, modo);
+        const req = fn(tx.objectStore(loja));
+        tx.oncomplete = () => ok(req && req.result);
+        tx.onerror = () => erro(tx.error);
+      });
+    }
+    async function localCarregar() {
+      try {
+        const lista = (await bd("layout", "readonly", (s) => s.get("itens"))) || [];
+        const itens = [];
+        for (const it of lista) {
+          const blob = await bd("imgs", "readonly", (s) => s.get(it.id));
+          if (blob) { it.src = URL.createObjectURL(blob); itens.push(it); }
+        }
+        return itens;
+      } catch (e) { return []; }
+    }
+
+    // ---- conversa com o servidor (só o Mestre usa as rotas de escrita) ----
+    async function chamar(caminho, opcoes) {
+      const cab = Object.assign({}, (opcoes && opcoes.headers) || {});
+      if (IMG.token) cab["x-mestre-token"] = IMG.token;
+      const r = await fetch(caminho, Object.assign({}, opcoes, { headers: cab }));
+      if (r.status === 401) { sessaoExpirou(); throw new Error("sessao"); }
+      if (!r.ok) {
+        let msg = "erro no servidor";
+        try { msg = (await r.json()).erro || msg; } catch (e) {}
+        const erro = new Error(msg);
+        erro.mensagem = msg;
+        throw erro;
+      }
+      return r;
+    }
+    function sessaoExpirou() {
+      aplicarMestre(false);
+      alert("Sua sessão de Mestre acabou. Clique no botão ✦ para entrar de novo.");
+    }
+
+    // ---- salvar (um de cada vez, na ordem) ----
+    let fila = Promise.resolve();
+    let salvarTimer;
+    function salvarDepois() { clearTimeout(salvarTimer); estado("salvando…", true); salvarTimer = setTimeout(salvar, 700); }
+    function salvar() { clearTimeout(salvarTimer); fila = fila.then(salvarAgora, salvarAgora); return fila; }
+    async function salvarAgora() {
+      try {
+        if (IMG.modo === "servidor") {
+          const itens = IMG.itens.map((i) => ({ id: i.id, tela: i.tela, src: i.src, x: i.x, y: i.y, w: i.w, ar: i.ar }));
+          await chamar("/api/layout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ itens }) });
+        } else {
+          await bd("layout", "readwrite", (s) => s.put(IMG.itens.map((i) => ({ id: i.id, tela: i.tela, x: i.x, y: i.y, w: i.w, ar: i.ar })), "itens"));
+        }
+        estado("salvo ✓");
+        return true;
+      } catch (e) {
+        if (e.message !== "sessao") estado(e.mensagem || "não consegui salvar");
+        return false;
+      }
+    }
+
+    // ---- desenhar as imagens ----
+    function aplicarGeometria(el, it) {
+      el.style.left = it.x + "%";
+      el.style.top = it.y + "%";
+      el.style.width = it.w + "%";
+      el.style.aspectRatio = "1 / " + it.ar;
+    }
+    function desenharTudo() {
+      document.querySelectorAll(".img-item").forEach((e) => e.remove());
+      IMG.itens.forEach(desenharItem);
+    }
+    function desenharItem(it) {
+      const sec = por(it.tela);
+      const camada = sec && sec.querySelector(":scope > .camada-img");
+      if (!camada) return;
+      const el = document.createElement("div");
+      el.className = "img-item";
+      el.dataset.id = it.id;
+      const img = document.createElement("img");
+      img.alt = "";
+      img.draggable = false;
+      img.src = it.src;
+      el.appendChild(img);
+      ["nw", "n", "ne", "e", "se", "s", "sw", "w"].forEach((d) => {
+        const a = document.createElement("span");
+        a.className = "alca " + d;
+        a.dataset.dir = d;
+        el.appendChild(a);
+      });
+      const x = document.createElement("button");
+      x.type = "button";
+      x.className = "img-x";
+      x.textContent = "✕";
+      x.title = "Excluir esta imagem";
+      x.setAttribute("aria-label", "Excluir esta imagem");
+      x.addEventListener("click", (e) => { e.stopPropagation(); pedirExclusao(it.id); });
+      el.appendChild(x);
+      aplicarGeometria(el, it);
+      el.addEventListener("pointerdown", (e) => {
+        if (!ehMestre() || e.button > 0) return;
+        if (e.target.closest(".img-x")) { selecionar(it.id); return; }
+        e.preventDefault();
+        e.stopPropagation();
+        selecionar(it.id);
+        const alca = e.target.closest(".alca");
+        arrastar(e, el, it, alca ? alca.dataset.dir : "mover");
+      });
+      camada.appendChild(el);
+    }
+
+    // ---- mover e mudar de tamanho ----
+    // Cantos: mudam o tamanho mantendo a proporção. Lados (bolinhas): esticam e mudam a proporção.
+    function arrastar(e, el, it, modo) {
+      const R = el.parentElement.getBoundingClientRect();
+      const W = R.width, H = R.height;
+      if (!W || !H) return;
+      const w0 = (it.w / 100) * W, h0 = w0 * it.ar, x0 = (it.x / 100) * W, y0 = (it.y / 100) * H;
+      const px = e.clientX, py = e.clientY;
+      let moveu = false;
+      try { el.setPointerCapture(e.pointerId); } catch (err) {}
+      const limitar = (v, a, b) => Math.min(Math.max(v, a), b);
+
+      function mexer(ev) {
+        const dx = ev.clientX - px, dy = ev.clientY - py;
+        if (Math.abs(dx) + Math.abs(dy) > 2) moveu = true;
+        let w = w0, h = h0, x = x0, y = y0;
+        if (modo === "mover") {
+          x = x0 + dx; y = y0 + dy;
+        } else {
+          if (modo.length === 2) {                       // canto: mesma proporção
+            const fx = (w0 + (modo.includes("e") ? dx : -dx)) / w0;
+            const fy = (h0 + (modo.includes("s") ? dy : -dy)) / h0;
+            const f = Math.max(Math.abs(fx - 1) > Math.abs(fy - 1) ? fx : fy, 0.02);
+            w = w0 * f; h = h0 * f;
+          } else {                                       // lado: estica livremente
+            if (modo === "e") w = w0 + dx;
+            if (modo === "w") w = w0 - dx;
+            if (modo === "s") h = h0 + dy;
+            if (modo === "n") h = h0 - dy;
+          }
+          w = limitar(w, TAMANHO_MIN, W * 1.5);
+          h = limitar(h, TAMANHO_MIN, H * 1.5);
+          if (modo.includes("w")) x = x0 + w0 - w;      // a borda oposta fica parada
+          if (modo.includes("n")) y = y0 + h0 - h;
+        }
+        x = limitar(x, -w * 0.7, W - w * 0.3);          // nunca some totalmente da tela
+        y = limitar(y, -h * 0.7, H - h * 0.3);
+        it.x = (x / W) * 100; it.y = (y / H) * 100; it.w = (w / W) * 100; it.ar = h / w;
+        aplicarGeometria(el, it);
+      }
+      function soltar() {
+        el.removeEventListener("pointermove", mexer);
+        el.removeEventListener("pointerup", soltar);
+        el.removeEventListener("pointercancel", soltar);
+        if (moveu) salvarDepois();
+      }
+      el.addEventListener("pointermove", mexer);
+      el.addEventListener("pointerup", soltar);
+      el.addEventListener("pointercancel", soltar);
+    }
+
+    // ---- selecionar e excluir ----
+    function selecionar(id) {
+      IMG.sel = id;
+      document.querySelectorAll(".img-item").forEach((e) => e.classList.toggle("sel", e.dataset.id === id));
+      por("img-excluir").disabled = !id;
+      cancelarConfirmacao();
+    }
+    let confirmaTimer;
+    function cancelarConfirmacao() {
+      clearTimeout(confirmaTimer);
+      const b = por("img-excluir");
+      b.classList.remove("pedindo");
+      b.textContent = "✕ Excluir";
+      document.querySelectorAll(".img-x.pedindo").forEach((x) => { x.classList.remove("pedindo"); x.textContent = "✕"; });
+    }
+    // Excluir pede uma confirmação: o primeiro clique pergunta, o segundo (em até 4 segundos) apaga.
+    function pedirExclusao(id) {
+      if (IMG.sel !== id) selecionar(id);
+      const botoes = [por("img-excluir"), document.querySelector('.img-item[data-id="' + id + '"] .img-x')].filter(Boolean);
+      if (botoes[0].classList.contains("pedindo")) { cancelarConfirmacao(); excluirImagem(id); return; }
+      botoes.forEach((b) => b.classList.add("pedindo"));
+      botoes[0].textContent = "Confirmar?";
+      if (botoes[1]) botoes[1].textContent = "Excluir?";
+      confirmaTimer = setTimeout(cancelarConfirmacao, 4000);
+    }
+    async function excluirImagem(id) {
+      const i = IMG.itens.findIndex((x) => x.id === id);
+      if (i < 0) return;
+      const it = IMG.itens.splice(i, 1)[0];
+      const el = document.querySelector('.img-item[data-id="' + id + '"]');
+      if (el) el.remove();
+      selecionar(null);
+      estado("excluindo…", true);
+      const salvou = await salvar();                 // primeiro sai da lista (todos deixam de ver)
+      try {
+        if (IMG.modo === "servidor") {
+          await chamar("/api/excluir", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: it.src }) });
+        } else {
+          await bd("imgs", "readwrite", (s) => s.delete(id));
+          URL.revokeObjectURL(it.src);
+        }
+        if (salvou) estado("imagem excluída ✓");
+      } catch (e) {
+        if (e.message !== "sessao") estado("saiu da tela, mas o arquivo não foi apagado");
+      }
+    }
+
+    // ---- adicionar imagem ----
+    function temTransparencia(ctx, w, h) {
+      const d = ctx.getImageData(0, 0, w, h).data;
+      for (let i = 3; i < d.length; i += 4) if (d[i] < 250) return true;
+      return false;
+    }
+    // Reduz a imagem (no máximo 1600 px e ~3,5 MB) para o envio ser rápido e caber no limite da Vercel
+    async function prepararImagem(arquivo) {
+      const LIMITE = 3500000, MAXIMO = 1600;
+      const bmp = await createImageBitmap(arquivo);
+      if (arquivo.type === "image/gif" && arquivo.size <= LIMITE) return { blob: arquivo, ar: bmp.height / bmp.width };
+      let escala = Math.min(1, MAXIMO / Math.max(bmp.width, bmp.height));
+      let png = null;
+      for (let tentativa = 0; tentativa < 8; tentativa++) {
+        const w = Math.max(1, Math.round(bmp.width * escala)), h = Math.max(1, Math.round(bmp.height * escala));
+        const cv = document.createElement("canvas");
+        cv.width = w; cv.height = h;
+        const ctx = cv.getContext("2d");
+        ctx.drawImage(bmp, 0, 0, w, h);
+        if (png === null) png = temTransparencia(ctx, w, h);
+        const blob = await new Promise((ok) => cv.toBlob(ok, png ? "image/png" : "image/jpeg", 0.88));
+        if (!blob) throw new Error("falha");
+        if (blob.size <= LIMITE) return { blob, ar: h / w };
+        escala *= 0.8;
+      }
+      throw new Error("grande demais");
+    }
+    function posicionarNovo(it, sec) {
+      const R = sec.querySelector(":scope > .camada-img").getBoundingClientRect();
+      const maxW = ((0.8 * R.height) / (R.width * it.ar)) * 100;   // no máximo 80% da altura do quadro
+      it.w = Math.min(28, maxW);
+      const hPct = ((it.w / 100) * R.width * it.ar) / R.height * 100;
+      const n = IMG.itens.filter((i) => i.tela === it.tela).length % 6;   // cada nova imagem fica um pouco deslocada
+      it.x = (100 - it.w) / 2 + n * 2;
+      it.y = Math.max(2, (100 - hPct) / 2) + n * 2;
+    }
+    async function adicionarImagem(arquivo) {
+      if (!/^image\/(png|jpeg|webp|gif)$/.test(arquivo.type)) { estado("use PNG, JPG, WEBP ou GIF"); return; }
+      estado("preparando…", true);
+      let pronto;
+      try { pronto = await prepararImagem(arquivo); } catch (e) { estado("não consegui abrir essa imagem"); return; }
+      const sec = document.querySelector(".tela.ativa");
+      const id = "i" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      const it = { id, tela: sec.id, x: 10, y: 10, w: 28, ar: pronto.ar };
+      posicionarNovo(it, sec);
+      try {
+        if (IMG.modo === "servidor") {
+          estado("enviando…", true);
+          const r = await chamar("/api/upload", { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: pronto.blob });
+          it.src = (await r.json()).url;
+        } else {
+          try { await bd("imgs", "readwrite", (s) => s.put(pronto.blob, id)); } catch (e) { /* sem armazenamento: vale só até recarregar */ }
+          it.src = URL.createObjectURL(pronto.blob);
+        }
+      } catch (e) {
+        if (e.message !== "sessao") estado(e.mensagem || "não consegui enviar");
+        return;
+      }
+      IMG.itens.push(it);
+      desenharItem(it);
+      selecionar(it.id);
+      salvar();
+    }
+
+    por("img-adicionar").addEventListener("click", () => por("arquivo-imagem").click());
+    por("arquivo-imagem").addEventListener("change", (e) => {
+      const arquivo = e.target.files[0];
+      e.target.value = "";
+      if (arquivo) adicionarImagem(arquivo);
+    });
+    por("img-excluir").addEventListener("click", () => { if (IMG.sel) pedirExclusao(IMG.sel); });
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Delete" || !ehMestre() || !IMG.sel) return;
+      if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+      e.preventDefault();
+      pedirExclusao(IMG.sel);
+    });
+    // Clicar fora de uma imagem tira a seleção
+    document.addEventListener("pointerdown", (e) => {
+      if (!ehMestre()) return;
+      if (e.target.closest(".img-item, #selo-mestre, #dialogo-mestre")) return;
+      selecionar(null);
+    });
+
+    // ---- quem não é Mestre vê as imagens (e se atualiza sozinho) ----
+    async function recarregarServidor() {
+      if (ehMestre() || document.hidden) return;
+      try {
+        const r = await fetch("/api/layout", { cache: "no-store" });
+        if (!r.ok) return;
+        const d = await r.json();
+        const novos = Array.isArray(d.itens) ? d.itens : [];
+        if (JSON.stringify(novos) !== JSON.stringify(IMG.itens)) { IMG.itens = novos; desenharTudo(); }
+      } catch (e) {}
+    }
+
+    async function iniciarImagens() {
+      telas.forEach((t) => {
+        const camada = document.createElement("div");
+        camada.className = "camada-img";
+        t.appendChild(camada);
+      });
+      if (/^https?:$/.test(location.protocol)) {
+        try {
+          const r = await fetch("/api/layout", { cache: "no-store" });
+          if (r.ok && (r.headers.get("content-type") || "").includes("json")) {
+            const d = await r.json();
+            IMG.modo = "servidor";
+            IMG.itens = Array.isArray(d.itens) ? d.itens : [];
+            IMG.aviso = d.aviso || "";
+          }
+        } catch (e) { /* sem servidor: modo local */ }
+      }
+      if (IMG.modo === "local") IMG.itens = await localCarregar();
+      desenharTudo();
+      carregarFichas();
+      if (IMG.modo === "servidor") {
+        setInterval(recarregarServidor, 45000);
+        setInterval(() => { if (!document.hidden && !fOcupado()) carregarFichas(); }, 20000);
+      }
+    }
+
+    // ===== Fichas ninja: sistema de atributos nas 4 áreas dos procurados =====
+    // Todo atributo começa em 8 (modificador -1). A cada 2 pontos colocados, o modificador sobe +1.
+    // Qualquer pessoa distribui os pontos; só o Mestre aumenta (ou diminui) o total de pontos.
+    const F_TELAS = ["tela-2-1", "tela-2-2", "tela-2-3", "tela-2-4"];
+    const F_NOMES = ["Força", "Destreza", "Constituição", "Sabedoria", "Inteligência", "Carisma"];
+    const F_ANCORAS = [[220, 52], [368, 157], [368, 257], [220, 362], [72, 257], [72, 157]];
+    const F_BASE = 8, F_MAX = 100, F_TOTAL_MAX = 999, F_R = 100, F_CX = 220, F_CY = 252, F_L = 440, F_A = 480;
+    const FICHAS = {}, F_EL = {}, F_PENDENTE = new Set(), F_TIMERS = {};
+    let F_VOO = 0;
+    F_TELAS.forEach((t) => { FICHAS[t] = { pontos: 0, attrs: [8, 8, 8, 8, 8, 8], vida: 16, chakra: 24 }; });
+
+    const fMaxVida = (f) => f.attrs[0] + f.attrs[2];   // vida máxima = Força + Constituição (sem o bônus)
+    const fMaxChakra = (f) => f.attrs[0] + f.attrs[2] + f.attrs[4];   // chakra máximo = Força + Constituição + Inteligência (sem bônus)
+    const fGasto = (f) => f.attrs.reduce((s, n) => s + (n - F_BASE), 0);
+    const fMod = (v) => Math.floor((v - 10) / 2);
+    const fTxtMod = (m) => (m < 0 ? "−" : "+") + Math.abs(m);
+    const fOcupado = () => F_PENDENTE.size > 0 || F_VOO > 0;
+    function fVertices(raios) {
+      return raios.map((r, i) => {
+        const a = ((-90 + 60 * i) * Math.PI) / 180;
+        return [F_CX + r * Math.cos(a), F_CY + r * Math.sin(a)];
+      });
+    }
+    const fTexto = (pts) => pts.map((p) => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
+
+    // Bordas irregulares de papel rasgado (sempre iguais)
+    function fBordaRasgada(inicio) {
+      let seed = inicio || 7;
+      const al = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+      const pts = [], N = 26;
+      for (let i = 0; i <= N; i++) pts.push([(i / N) * 100, al() * 0.9]);
+      for (let i = 1; i <= N; i++) pts.push([100 - al() * 0.7, (i / N) * 100]);
+      for (let i = N - 1; i >= 0; i--) pts.push([(i / N) * 100, 100 - al() * 0.9]);
+      for (let i = N - 1; i >= 1; i--) pts.push([al() * 0.7, (i / N) * 100]);
+      return "polygon(" + pts.map((p) => p[0].toFixed(2) + "% " + p[1].toFixed(2) + "%").join(",") + ")";
+    }
+
+    function construirFicha(id) {
+      const sec = por(id);
+      const area = document.createElement("div");
+      area.className = "ficha-area";
+      const cheio = fVertices(Array(6).fill(F_R));
+      let svg = '<svg class="ficha-svg" viewBox="0 0 ' + F_L + " " + F_A + '" aria-hidden="true">';
+      svg += '<circle cx="' + F_CX + '" cy="' + F_CY + '" r="172" fill="none" stroke="rgba(70,45,20,.14)" stroke-width="2"/>';
+      svg += '<circle cx="' + F_CX + '" cy="' + F_CY + '" r="190" fill="none" stroke="rgba(70,45,20,.09)" stroke-width="1.5"/>';
+      svg += '<polygon points="' + fTexto(cheio) + '" fill="none" stroke="#0b0908" stroke-width="9" stroke-linejoin="round"/>';
+      [[1, "#0b0908", 0.8, 2], [2 / 3, "#17130f", 0.28, 1], [1 / 3, "#241d16", 0.28, 1]].forEach((a) => {
+        svg += '<polygon points="' + fTexto(fVertices(Array(6).fill(F_R * a[0]))) + '" fill="' + a[1] + '" stroke="rgba(240,225,190,' + a[2] + ')" stroke-width="' + a[3] + '"/>';
+      });
+      cheio.forEach((p) => { svg += '<line x1="' + F_CX + '" y1="' + F_CY + '" x2="' + p[0].toFixed(1) + '" y2="' + p[1].toFixed(1) + '" stroke="rgba(240,225,190,.22)" stroke-width="1"/>'; });
+      svg += '<polygon class="f-poli" points="" fill="rgba(222,170,80,.55)" stroke="#f3cf86" stroke-width="2.5" stroke-linejoin="round"/>';
+      cheio.forEach((p) => { svg += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="4.5" fill="#e8d9b0" stroke="#0b0908" stroke-width="2"/>'; });
+      for (let i = 0; i < 6; i++) svg += '<circle class="f-pt" r="5.5" fill="#f3cf86" stroke="#5a3a12" stroke-width="2"/>';
+      svg += "</svg>";
+
+      let attrs = "";
+      F_NOMES.forEach((nome, i) => {
+        attrs += '<div class="f-attr" style="left:' + F_ANCORAS[i][0] + "px;top:" + F_ANCORAS[i][1] + 'px">' +
+          '<span class="f-nome">' + nome + "</span>" +
+          '<b class="f-badge">8</b>' +
+          '<div class="f-linha"><button type="button" class="f-mb" data-a="' + i + '" data-d="-1" aria-label="Tirar ponto de ' + nome + '">−</button>' +
+          '<span class="f-mod">−1</span>' +
+          '<button type="button" class="f-mb" data-a="' + i + '" data-d="1" aria-label="Colocar ponto em ' + nome + '">+</button></div></div>';
+      });
+
+      const ficha =
+        '<div class="ficha-fixa bloco" data-b="ficha"><div class="folha-sombra"><div class="folha">' + svg +
+        '<span class="f-fita e"></span><span class="f-fita d"></span>' +
+        '<div class="f-total so-mestre" hidden><span>♛ Total de pontos</span><div>' +
+        '<button type="button" class="f-mb" data-p="-1" aria-label="Diminuir o total de pontos">−</button><b class="f-total-n">0</b>' +
+        '<button type="button" class="f-mb" data-p="1" aria-label="Aumentar o total de pontos">+</button></div></div>' +
+        '<div class="f-centro"><b class="f-rest">0</b><span>PONTOS</span><small class="f-de">de 0</small></div>' +
+        attrs + '<a class="f-link" href="https://arvorerpg.vercel.app" target="_blank" rel="noopener noreferrer" title="Abrir Árvore RPG" aria-label="Abrir Árvore RPG (abre em nova aba)"><img src="simbolo.png" alt=""></a>' +
+        '<div class="f-aviso" role="status"></div></div></div></div>';
+      const fita = (mini) => '<span class="f-fita e' + (mini ? " mini" : "") + '"></span><span class="f-fita d' + (mini ? " mini" : "") + '"></span>';
+      const carta = (nome, w, h, rot, dentro, mini) =>
+        '<div class="carta bloco" data-b="' + nome + '" style="width:' + w + "px;height:" + h + "px;transform:rotate(" + rot + 'deg)"><div class="papel">' + fita(mini) + dentro + "</div></div>";
+      const vidaHtml =
+        '<span class="v-rotulo">VIDA</span><b class="v-num">16/16</b><div class="v-barra"><i class="v-enche"></i></div>' +
+        '<div class="v-mestre so-mestre" hidden>' +
+        [["-5", "−5"], ["-1", "−1"], ["1", "+1"], ["5", "+5"]].map((b) => '<button type="button" class="f-mb largo" data-v="' + b[0] + '" aria-label="Vida ' + b[1] + '">' + b[1] + "</button>").join("") + "</div>";
+      const chakraHtml =
+        '<span class="v-rotulo">CHAKRA</span><b class="v-num k-num">24/24</b><div class="v-barra"><i class="v-enche k-enche"></i></div>' +
+        '<div class="v-mestre so-mestre" hidden>' +
+        [["-5", "−5"], ["-1", "−1"], ["1", "+1"], ["5", "+5"]].map((b) => '<button type="button" class="f-mb largo" data-k="' + b[0] + '" aria-label="Chakra ' + b[1] + '">' + b[1] + "</button>").join("") + "</div>";
+      let folhas = "";
+      for (let k = 0; k < 12; k++) folhas += carta("folha" + k, 100, 92, (((k * 37) % 7) - 3) * 0.7, "", true);
+      area.innerHTML = '<div class="cena">' + ficha + carta("vida", 300, 130, -0.8, vidaHtml) + carta("chakra", 300, 130, 0.7, chakraHtml) + folhas + "</div>";
+      sec.insertBefore(area, sec.firstChild);
+
+      const cena = area.querySelector(".cena");
+      const fixa = area.querySelector(".ficha-fixa");
+      area.querySelectorAll(".folha, .papel").forEach((pp, k) => { pp.style.clipPath = fBordaRasgada(7 + k * 13); });
+      const el = {
+        area, fixa, cena, raios: Array(6).fill(F_R * Math.sqrt(F_BASE / F_MAX)), raf: 0,
+        poli: area.querySelector(".f-poli"), pts: [...area.querySelectorAll(".f-pt")],
+        rest: area.querySelector(".f-rest"), de: area.querySelector(".f-de"), aviso: area.querySelector(".f-aviso"),
+        totalN: area.querySelector(".f-total-n"), totalMenos: area.querySelector('[data-p="-1"]'),
+        vidaNum: area.querySelector('[data-b="vida"] .v-num'), vidaEnche: area.querySelector('[data-b="vida"] .v-enche'), vidaBtns: [...area.querySelectorAll("[data-v]")],
+        chakraNum: area.querySelector(".k-num"), chakraEnche: area.querySelector(".k-enche"), chakraBtns: [...area.querySelectorAll("[data-k]")],
+        attrs: [...area.querySelectorAll(".f-attr")].map((a) => ({
+          badge: a.querySelector(".f-badge"), mod: a.querySelector(".f-mod"),
+          menos: a.querySelector('[data-d="-1"]'), mais: a.querySelector('[data-d="1"]'),
+        })),
+      };
+      F_EL[id] = el;
+      area.addEventListener("click", (e) => {
+        const b = e.target.closest("button");
+        if (!b) return;
+        if (b.dataset.a !== undefined) mudarAtributo(id, Number(b.dataset.a), Number(b.dataset.d));
+        else if (b.dataset.p !== undefined) mudarTotal(id, Number(b.dataset.p));
+        else if (b.dataset.v !== undefined) mudarVida(id, Number(b.dataset.v));
+        else if (b.dataset.k !== undefined) mudarChakra(id, Number(b.dataset.k));
+      });
+
+      // Posição de cada peça. Telas largas: vida à esquerda, ficha no meio, folhas à direita. Telas estreitas: tudo em coluna.
+      function posicionar(estreito) {
+        const W = estreito ? 440 : 1200, H = estreito ? 1312 : 480;
+        const pos = (nome, x, y) => { const b = area.querySelector('[data-b="' + nome + '"]'); b.style.left = x + "px"; b.style.top = y + "px"; };
+        cena.style.width = W + "px"; cena.style.height = H + "px";
+        cena.style.marginLeft = -W / 2 + "px";
+        cena.style.top = estreito ? "64px" : "50%";
+        cena.style.marginTop = estreito ? "0" : -H / 2 + "px";
+        cena.style.transformOrigin = estreito ? "top center" : "center";
+        if (estreito) { pos("vida", 70, 0); pos("chakra", 70, 160); pos("ficha", 0, 320); } else { pos("vida", 0, 96); pos("chakra", 0, 254); pos("ficha", 360, 0); }
+        for (let k = 0; k < 12; k++) {
+          const c = k % 3, rr = Math.floor(k / 3);
+          pos("folha" + k, (estreito ? 50 : 860) + c * 120, (estreito ? 830 : 11) + rr * 122);
+        }
+      }
+      // Encolhe/estica tudo para caber no quadro
+      new ResizeObserver(() => {
+        const aw = area.clientWidth - 8, ah = area.clientHeight - 8;
+        if (aw <= 0) return;
+        const estreito = aw < 744;
+        if (estreito !== el.estreito) { el.estreito = estreito; posicionar(estreito); }
+        let esc;
+        if (estreito) {
+          esc = Math.max(0.3, Math.min(aw / 440, 1.25));
+          sec.style.minHeight = Math.ceil(1312 * esc + 84) + "px";     // a página cresce para caber tudo
+        } else {
+          if (ah <= 0) return;
+          esc = Math.max(0.3, Math.min(aw / 1200, ah / 480, 1.25));
+          sec.style.minHeight = "";
+        }
+        cena.style.transform = "scale(" + esc.toFixed(3) + ")";
+      }).observe(area);
+      renderFicha(id, false);
+    }
+
+    function pintarFicha(el) {
+      const v = fVertices(el.raios);
+      el.poli.setAttribute("points", fTexto(v));
+      el.pts.forEach((c, i) => { c.setAttribute("cx", v[i][0].toFixed(1)); c.setAttribute("cy", v[i][1].toFixed(1)); });
+    }
+    // As pontas do hexágono de dentro crescem (ou encolhem) suavemente até o novo valor
+    function renderFicha(id, animar) {
+      const el = F_EL[id], f = FICHAS[id];
+      if (!el) return;
+      const rest = f.pontos - fGasto(f);
+      el.rest.textContent = rest;
+      el.de.textContent = "de " + f.pontos;
+      el.totalN.textContent = f.pontos;
+      el.totalMenos.disabled = f.pontos <= fGasto(f);
+      const maxV = fMaxVida(f);
+      el.vidaNum.textContent = f.vida + "/" + maxV;
+      el.vidaEnche.style.width = (maxV ? (100 * f.vida) / maxV : 0) + "%";
+      el.vidaBtns.forEach((b) => { b.disabled = Number(b.dataset.v) < 0 ? f.vida <= 0 : f.vida >= maxV; });
+      const maxK = fMaxChakra(f);
+      el.chakraNum.textContent = f.chakra + "/" + maxK;
+      el.chakraEnche.style.width = (maxK ? (100 * f.chakra) / maxK : 0) + "%";
+      el.chakraBtns.forEach((b) => { b.disabled = Number(b.dataset.k) < 0 ? f.chakra <= 0 : f.chakra >= maxK; });
+      el.attrs.forEach((a, i) => {
+        const v = f.attrs[i];
+        a.badge.textContent = v;
+        a.badge.classList.toggle("tres", v >= 100);
+        a.mod.textContent = fTxtMod(fMod(v));
+        a.menos.disabled = v <= F_BASE;
+        a.mais.disabled = rest <= 0 || v >= F_MAX;
+      });
+      const alvo = f.attrs.map((v) => F_R * Math.sqrt(v / F_MAX));   // raiz: cresce bem nos valores baixos e chega à borda em 100
+      cancelAnimationFrame(el.raf);
+      const de = el.raios.slice(), t0 = performance.now();
+      const dur = animar && !matchMedia("(prefers-reduced-motion: reduce)").matches ? 320 : 0;
+      const passo = (agora) => {
+        const k = dur ? Math.min(1, (agora - t0) / dur) : 1;
+        const e = 1 - Math.pow(1 - k, 3);
+        el.raios = de.map((r, i) => r + (alvo[i] - r) * e);
+        pintarFicha(el);
+        if (k < 1) el.raf = requestAnimationFrame(passo);
+      };
+      passo(t0);
+    }
+
+    function avisoFicha(id, texto) {
+      const el = F_EL[id];
+      if (!el) return;
+      el.aviso.textContent = texto;
+      clearTimeout(el.avisoT);
+      el.avisoT = setTimeout(() => { el.aviso.textContent = ""; }, 2500);
+    }
+
+    function mudarAtributo(id, i, d) {
+      const f = FICHAS[id], v = f.attrs[i] + d;
+      if (v < F_BASE || v > F_MAX) return;
+      if (d > 0 && fGasto(f) >= f.pontos) { avisoFicha(id, "sem pontos — só o Mestre libera mais"); return; }
+      const cheia = f.vida >= fMaxVida(f), cheiaK = f.chakra >= fMaxChakra(f);   // cheio continua cheio quando o máximo muda
+      f.attrs[i] = v;
+      f.vida = cheia ? fMaxVida(f) : Math.min(f.vida, fMaxVida(f));
+      f.chakra = cheiaK ? fMaxChakra(f) : Math.min(f.chakra, fMaxChakra(f));
+      renderFicha(id, true);
+      agendarSalvarFicha(id);
+    }
+    function mudarVida(id, d) {
+      if (!ehMestre()) return;
+      const f = FICHAS[id], n = Math.min(fMaxVida(f), Math.max(0, f.vida + d));
+      if (n === f.vida) return;
+      f.vida = n;
+      renderFicha(id, false);
+      agendarSalvarFicha(id);
+    }
+    function mudarChakra(id, d) {
+      if (!ehMestre()) return;
+      const f = FICHAS[id], n = Math.min(fMaxChakra(f), Math.max(0, f.chakra + d));
+      if (n === f.chakra) return;
+      f.chakra = n;
+      renderFicha(id, false);
+      agendarSalvarFicha(id);
+    }
+    function mudarTotal(id, d) {
+      if (!ehMestre()) return;
+      const f = FICHAS[id], n = f.pontos + d;
+      if (n < fGasto(f) || n > F_TOTAL_MAX) return;
+      f.pontos = n;
+      renderFicha(id, false);
+      agendarSalvarFicha(id);
+    }
+
+    function agendarSalvarFicha(id) {
+      F_PENDENTE.add(id);
+      avisoFicha(id, "salvando…");
+      clearTimeout(F_TIMERS[id]);
+      F_TIMERS[id] = setTimeout(() => salvarFicha(id), 500);
+    }
+    async function salvarFicha(id) {
+      F_PENDENTE.delete(id);
+      const f = FICHAS[id];
+      F_VOO++;
+      try {
+        if (IMG.modo === "servidor") {
+          const corpo = { tela: id, attrs: f.attrs };
+          if (ehMestre()) { corpo.pontos = f.pontos; corpo.vida = f.vida; corpo.chakra = f.chakra; }
+          await chamar("/api/fichas", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
+        } else {
+          try { localStorage.setItem("fichas-naruto", JSON.stringify(FICHAS)); } catch (e) {}
+        }
+        avisoFicha(id, "salvo ✓");
+      } catch (e) {
+        if (e.message !== "sessao") {
+          avisoFicha(id, e.mensagem || "não consegui salvar");
+          F_VOO--;
+          await carregarFichas();                 // volta ao que está valendo de verdade
+          F_VOO++;
+        }
+      } finally { F_VOO--; }
+    }
+
+    function fichaValida(d) {
+      return d && Number.isInteger(d.pontos) && d.pontos >= 0 && d.pontos <= F_TOTAL_MAX && Array.isArray(d.attrs) && d.attrs.length === 6 &&
+        d.attrs.every((n) => Number.isInteger(n) && n >= F_BASE && n <= F_MAX) && d.attrs.reduce((s, n) => s + n - F_BASE, 0) <= d.pontos;
+    }
+    async function carregarFichas() {
+      let dados = null;
+      try {
+        if (IMG.modo === "servidor") {
+          const r = await fetch("/api/fichas", { cache: "no-store" });
+          if (r.ok) dados = (await r.json()).fichas;
+        } else {
+          dados = JSON.parse(localStorage.getItem("fichas-naruto") || "null");
+        }
+      } catch (e) {}
+      if (!dados) return;
+      F_TELAS.forEach((t) => {
+        const d0 = dados[t];
+        if (!fichaValida(d0)) return;
+        const mx = d0.attrs[0] + d0.attrs[2], mk = mx + d0.attrs[4];
+        const d = {
+          pontos: d0.pontos, attrs: d0.attrs.slice(),
+          vida: Number.isInteger(d0.vida) ? Math.min(mx, Math.max(0, d0.vida)) : mx,
+          chakra: Number.isInteger(d0.chakra) ? Math.min(mk, Math.max(0, d0.chakra)) : mk,
+        };
+        if (JSON.stringify(d) === JSON.stringify(FICHAS[t])) return;
+        FICHAS[t] = d;
+        renderFicha(t, true);
+      });
+    }
+    F_TELAS.forEach(construirFicha);
+
+    // Se a pessoa já entrou como Mestre nesta aba, continua assim ao recarregar
+    iniciarImagens().then(() => {
+      if (IMG.modo === "servidor") {
+        const t = lerSessao("mestre-token");
+        if (t) { IMG.token = t; aplicarMestre(true); }
+      } else if (lerSessao("mestre") === HASH_MESTRE) {
+        aplicarMestre(true);
+      }
+    });
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "name": "quadro-naruto",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@vercel/blob": "latest"
+  }
+}
